@@ -119,6 +119,12 @@ Analytics is a normal window: resize it, or use the minimize, maximize and close
   </tr>
 </table>
 
+**Leaderboard**: your own weeks, ranked by one fair score from 0 to 100, with a league, XP, a streak and achievements. The score is 0.6 × Pace (how much of each weekly limit you used by its reset, full marks at 90%, less any time locked out) plus 0.4 × Efficiency (the share of Claude and Codex tokens outside leak sessions). Burning the last of a limit earns nothing extra. Plan size, token volume and weekday rhythm do not change it, and hovering any score shows its formula. Nothing leaves your computer.
+
+<p align="center">
+  <img src="docs/screenshots/leaderboard.png" alt="Analytics, Leaderboard view: your standing, efficiency, pace and your weeks ranked" width="640">
+</p>
+
 Estimates are labelled as estimates. Limits come straight from each provider; token counts are measured from the tools' own records.
 
 ### Checkup
@@ -275,7 +281,7 @@ On Linux the app runs through XWayland (`GDK_BACKEND=x11,wayland`): Wayland comp
 
 `npm run dev`, then open `http://localhost:5199`. The preview renders the whole UI with sample data, never real accounts. Query options:
 
-- `?view=analytics`, with `&section=live|models|limits` or `&tab=checkup|sources|settings`
+- `?view=analytics`, with `&section=live|models|limits|leaderboard` or `&tab=checkup|sources|settings`
 - `?mock=core|codex|error|none|usefirst|sidepool` for other setups (`core` is Claude Code, Codex and Cursor; `usefirst` leaves room on Codex and Antigravity so the **Use … now** line shows; `sidepool` spends Grok Bot weekly and Gemini weekly, as in issues #32 and #34)
 - `?firstRun` replays a first launch, tool by tool
 - `?update=1` finds a sample update (click the pill beside the version; **Update now** plays a pretend install), `?whatsnew=1` opens What's new as after an update, `?whatsnew=all` as after skipping releases

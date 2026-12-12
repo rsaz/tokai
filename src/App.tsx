@@ -5,6 +5,7 @@ import AnalyticsView from "./features/analytics/AnalyticsView";
 import { PanelOrTakeover, TakeoverDialog } from "./features/updates/Takeover";
 import { createReadableFloor } from "./lib/backdrop";
 import { readStartView, resolveStartView } from "./lib/layout";
+import { recordReadings } from "./lib/leaderboard";
 import { createLiveSnapshot, createRefreshSchedule } from "./lib/resetTimers";
 import { openWhatsNewAtLaunch, startUpdates } from "./lib/takeover";
 import {
@@ -102,6 +103,7 @@ export default function App() {
     setSavedAt(null);
     setRefreshFailed(false);
     saveSnapshot(merged);
+    recordReadings(merged.providers, localStorage); // Leaderboard: each weekly window's last reading
   }
 
   async function refreshSnapshot() {
