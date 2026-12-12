@@ -85,7 +85,7 @@ A compact panel at the corner of your screen with one card per tool: every limit
 - **Limit reached.** A tool that cannot be used right now (its main limit or a whole-tool limit is spent) says so beside its name, with when usage is available again ("back at 18:25") when the reset is known. A full side pool never does.
 - **Tabs only for what you use.** All, plus one tab per tool you have. With many tools, the unselected tabs shrink to their logo.
 - **The version you run** sits beside the name in the header, here and in Analytics.
-- **Opens instantly.** It shows the last figures while it refreshes, then updates them. Refresh every 1, 2, 5, 10 or 30 minutes, or on demand.
+- **Opens instantly.** It shows the last figures while it refreshes, then updates them. Refresh every 1, 2, 5, 10 or 30 minutes, or on demand; it also reads again a few seconds after any limit resets, and the "resets in" countdowns tick between reads.
 - **Pin** keeps it above other windows; unpinned, it tucks away when you click elsewhere.
 - **First launch** fills in tool by tool as Tokai finds each one. Tools you do not have never clutter the panel; **Analytics → Sources** shows how to connect them.
 
