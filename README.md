@@ -82,7 +82,8 @@ The **[guide](https://rsaz.github.io/tokai/docs/)** explains every screen, every
 A compact panel at the corner of your screen with one card per tool: every limit on one line (bar, percent, reset time), the plan you are on, banked limit resets and when they expire.
 
 - **Use … now.** With two or more tools, a line above the cards names the one to spend now: it has room on its main limit (weekly, or the plan's monthly pools on Cursor), and among limits resetting within a week the soonest reset comes first. A second line names that limit, a nearly full side limit ("Grok Bot weekly full, resets in 3h") and what to use next, or when a spent tool comes back. A full side pool such as Grok Bot weekly never hides the whole tool. Its card is marked **Use now**; click the line for **Analytics → Limits**. Tools at 100% now or failing to refresh are never suggested.
-- **Limit reached.** A tool that cannot be used right now (its main limit or a whole-tool limit is spent) says so beside its name, with when usage is available again ("back at 18:25") when the reset is known. A full side pool never does.
+- **Limit reached.** A tool that cannot be used right now (its main limit or a whole-tool limit is spent) says so beside its name, with when usage is available again on your clock when the reset is known: "back at 18:25" later today, "back Fri 18:25" within the week, "back Dec 29" further out. A full side pool never does.
+- **Even pace at a glance.** Every limit bar with a known window has a small mark where an even pace would be right now: a fill past it is ahead of pace.
 - **Tabs only for what you use.** All, plus one tab per tool you have. With many tools, the unselected tabs shrink to their logo.
 - **The version you run** sits beside the name in the header, here and in Analytics.
 - **Opens instantly.** It shows the last figures while it refreshes, then updates them. Refresh every 1, 2, 5, 10 or 30 minutes, or on demand; it also reads again a few seconds after any limit resets, and the "resets in" countdowns tick between reads.
@@ -97,12 +98,12 @@ A compact panel at the corner of your screen with one card per tool: every limit
 
 Open Analytics from the panel for the bigger picture, for today, 7 or 30 days, per tool or all together.
 
-Analytics is a normal window: resize it, or use the minimize, maximize and close buttons at its top right. **Ctrl/Cmd +**, **−** and **0** zoom it (kept for next time), and **F11** toggles full screen.
+Analytics is a normal window: resize it, or use the minimize, maximize and close buttons at its top right. **Ctrl/Cmd +**, **−** and **0** zoom it (kept for next time), and **F11** toggles full screen. In a narrow window the sidebar folds into a **Sources & views** button. The sidebar and chart legends list the tools you have; tools that are not set up sit at the bottom, muted, and open **Sources** with their setup step.
 
 <table>
   <tr>
     <td width="50%"><strong>Usage</strong>: tokens by day or hour, share by tool, top models, when you work, and your live limits.</td>
-    <td width="50%"><strong>Live</strong>: burn rate against the sustainable pace, a quota chart with a run-out projection for every weekly limit and each of Cursor's limits (from the meter alone, each in its own color; with Cursor picked, one small chart per reset schedule, the monthly pools together and Grok Bot weekly on its own week; with All Sources picked, Cursor's weekly limit joins the chart and its monthly ones are named under it), and the sessions active in the last 30 minutes. Sessions are flagged when their context is over target (Claude 400k, Codex 300k, OpenCode 128k, Antigravity 256k), they run 12 hours or more, they read 100+ files and logs themselves, get 50+ wakeups, or run 200+ turns per prompt; click a flag to copy a fix prompt. Each session lists its subagents and their models, you can rename it, and a chart shows the most sessions you ran at once each day.</td>
+    <td width="50%"><strong>Live</strong>: burn rate against the sustainable pace, a quota chart with a "Now" line and a run-out projection for every weekly limit and each of Cursor's limits (from the meter alone, each in its own color; with Cursor picked, one small chart per reset schedule, the monthly pools together and Grok Bot weekly on its own week; with All Sources picked, Cursor's weekly limit joins the chart and its monthly ones are named under it), and the sessions active in the last 30 minutes. Sessions are flagged when their context is over target (Claude 400k, Codex 300k, OpenCode 128k, Antigravity 256k), they run 12 hours or more, they read 100+ files and logs themselves, get 50+ wakeups, or run 200+ turns per prompt; click a flag to copy a fix prompt. Each session lists its subagents and their models, you can rename it, and a chart shows the most sessions you ran at once each day.</td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/analytics.png" alt="Analytics, Usage view"></td>
@@ -137,7 +138,7 @@ Below the settings, **Active sessions** lists the warnings on sessions running n
 Where your desktop has a tray (Windows, the macOS menu bar, KDE, XFCE, Cinnamon, Ubuntu, or GNOME with the AppIndicator extension), Tokai lives there:
 
 - Clicking away or the panel's **X** hides it to the tray. The tray menu has **Show Tokai, Refresh now, Open Analytics, Check for updates** (or **Update to X.Y.Z** once one is found), **Start at login** and **Quit**.
-- The icon's tooltip (Windows, macOS) has a line per tool with its reset time; on Linux the same figures are the first line of the tray menu. A small dot appears when a limit passes 80%.
+- The icon's tooltip (Windows, macOS) has a line per tool with its reset time and what kind of reset it is: "Codex 3% · resets in 3h 30m (5-hour)". On Linux the same figures are the first line of the tray menu. A small dot appears when a limit passes 80%.
 - On macOS there is no Dock icon.
 - **A ring per tool** (off until you turn it on in **Settings → Tray and startup**): each tool gets its own tray icon in place of the Tokai icon. The ring is its weekly limit (monthly on Cursor) in the color of its bar in the panel: green under 50%, yellow from 50%, red from 80%. A white notch marks today's even share, a ring ahead of an even pace turns yellow early, and a red **!** shows only while the tool cannot be used. On Windows and macOS, hover a ring for a card with every limit; on Linux the same lines head the ring's menu.
 
@@ -220,6 +221,7 @@ Where each sign-in and log is read on Linux, macOS and Windows: [docs/platforms.
 - **Undo an Auto Fix.** Copy the `.tokai-backup` file back over the original.
 - **No tray icon on GNOME.** Install or enable the AppIndicator extension; Tokai switches to the tray without a restart.
 - **A keyboard shortcut** (`Ctrl+Shift+U`) toggles the panel where the desktop allows app shortcuts. On GNOME Wayland, add a custom shortcut in Settings that runs `tokai --toggle`.
+- **The panel opens in the middle of the screen, or with borders** (Hyprland and other Wayland setups). Tokai needs XWayland to sit in its corner, and now prefers it even when the session's `GDK_BACKEND` puts Wayland first. Set `TOKAI_GDK_BACKEND` to choose a backend for Tokai alone; on a tiling compositor, a float-and-pin window rule for the class `tokai` helps. The [guide](https://rsaz.github.io/tokai/docs/#linux-desktops) has the details.
 - **Start at login** is in **Settings → Tray and startup** and in the tray menu. With the icon on, Tokai starts quietly in the tray; without one, it opens the panel.
 
 ## Uninstall
@@ -232,7 +234,7 @@ Where each sign-in and log is read on Linux, macOS and Windows: [docs/platforms.
 
 | Platform | Status |
 | --- | --- |
-| Linux | Verified on GNOME (Wayland session, through XWayland). Other desktops should work |
+| Linux | Verified on GNOME (Wayland session, through XWayland). Hyprland tested in a nested session; other desktops should work |
 | macOS | Builds and passes tests in CI; reports from real Macs are welcome |
 | Windows | Builds and passes tests in CI; reports from real PCs are welcome |
 
