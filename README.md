@@ -82,7 +82,7 @@ The **[guide](https://rsaz.github.io/tokai/docs/)** explains every screen, every
 A compact panel at the corner of your screen with one card per tool: every limit on one line (bar, percent, reset time), the plan you are on, banked limit resets and when they expire.
 
 - **Use … now.** With two or more tools, a line above the cards names the one to spend now: it has room on its main limit (weekly, or the plan's monthly pools on Cursor), and among limits resetting within a week the soonest reset comes first. A second line names that limit, a nearly full side limit ("Grok Bot weekly full, resets in 3h") and what to use next, or when a spent tool comes back. A full side pool such as Grok Bot weekly never hides the whole tool. Its card is marked **Use now**; click the line for **Analytics → Limits**. Tools at 100% now or failing to refresh are never suggested.
-- **Limit reached.** A tool that cannot be used right now (its main limit or a whole-tool limit is spent) says so beside its name. A full side pool never does.
+- **Limit reached.** A tool that cannot be used right now (its main limit or a whole-tool limit is spent) says so beside its name, with when usage is available again ("back at 18:25") when the reset is known. A full side pool never does.
 - **Tabs only for what you use.** All, plus one tab per tool you have. With many tools, the unselected tabs shrink to their logo.
 - **The version you run** sits beside the name in the header, here and in Analytics.
 - **Opens instantly.** It shows the last figures while it refreshes, then updates them. Refresh every 1, 2, 5, 10 or 30 minutes, or on demand.
