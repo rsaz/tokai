@@ -93,26 +93,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The swatch, then the entry's text as one block: a long entry wraps under itself, not into columns. */
 .quota__legend li {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
 }
 
 /* A limit drawn on another's line says so on a row of its own, under its name. */
-.quota__legend li.is-shared {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-
 .quota__note--shared {
-  flex-basis: 100%;
-  /* Under the name, past the swatch. */
-  padding-left: 14px;
+  display: block;
 }
 
 .quota__swatch {
   flex: none;
+  margin-top: 0.55em;
   width: 14px;
   height: 3px;
   border-radius: 2px;
@@ -160,4 +155,22 @@
 .quota__key--projection {
   border-top-style: dashed;
   opacity: 0.7;
+}
+
+/* One small chart per reset schedule (#71): side by side when the card is wide, stacked when narrow. */
+.quota-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 22px 28px;
+}
+
+.quota-split__part {
+  min-width: 0;
+}
+
+.quota__part-title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--tokai-fg);
 }
