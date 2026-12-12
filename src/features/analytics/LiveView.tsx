@@ -6,6 +6,7 @@ import AgentPeaks from "./AgentPeaks";
 import BurnGauge from "./BurnGauge";
 import { limitColor, limitName, offChartText, overlaps, when, windowMates } from "./liveShared";
 import "../../styles/live.css";
+import "../../styles/quota.css";
 
 /** Most day lines the quota chart draws (a monthly plan spans a month). */
 const MAX_DAYS = 31;
@@ -49,7 +50,7 @@ export default function LiveCard(props: LiveCardProps) {
 
 // --- Weekly quota chart ---------------------------------------------------
 
-const C = { w: 640, h: 260, l: 38, r: 14, t: 12, b: 28 };
+const C = { w: 640, h: 260, l: 38, r: 14, t: 22, b: 28 };
 
 type Line = {
   weekly: Weekly;
@@ -197,6 +198,8 @@ function WeeklyQuota(props: { weeklies: Weekly[]; offChart: Weekly[]; buckets: H
     return out;
   });
   const labelEvery = () => Math.ceil(days().length / MAX_DAY_LABELS);
+  /** "Now" is centered on its line, but kept inside the chart when the line is near an edge. */
+  const nowAnchor = () => (x(props.now) > C.w - C.r - 14 ? "end" : x(props.now) < C.l + 14 ? "start" : "middle");
   const dayLabel = (t: number) =>
     new Date(t * 1000).toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
 
@@ -238,6 +241,9 @@ function WeeklyQuota(props: { weeklies: Weekly[]; offChart: Weekly[]; buckets: H
             )}
           </For>
           <line class="quota__now" x1={x(props.now)} x2={x(props.now)} y1={C.t} y2={C.h - C.b} />
+          <text class="quota__now-label" x={x(props.now)} y={C.t - 7} text-anchor={nowAnchor()}>
+            Now
+          </text>
           <For each={lines()}>
             {(line, i) => (
               <QuotaLine
