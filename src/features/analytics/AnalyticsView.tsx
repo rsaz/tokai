@@ -11,7 +11,6 @@ import {
   getUsageHistory,
   inRange,
   type RangeKey,
-  SOURCE_ORDER,
   sourceNotes,
   sum,
   weekGrid,
@@ -26,6 +25,7 @@ import {
   storeLayout,
 } from "../../lib/layout";
 import "../../styles/attention.css";
+import { legendSources, sourceShares } from "../../lib/presentSources";
 import { TOOL_NAMES } from "../../lib/sessions";
 import type { Appearance } from "../../lib/theme";
 import type { AnalyticsSection, AnalyticsTab, SourceId, UsageHistory, UsageSnapshot } from "../../lib/types";
@@ -33,9 +33,11 @@ import { dragFromBar } from "../../lib/windowMode";
 import CheckupPane from "../checkup/CheckupPane";
 import SettingsPane from "../settings/SettingsPane";
 import { Board, type CardData, cardFor } from "./AnalyticsCards";
+import AnalyticsFooter from "./AnalyticsFooter";
 import AnalyticsSidebar from "./AnalyticsSidebar";
 import { EditLayoutButton, LayoutBar, RangePicker } from "./HeaderControls";
 import SourcesPane from "./SourcesPane";
+import { createSidebarDrawer, SidebarMenuButton } from "./sidebarDrawer";
 
 type ProviderSource = Exclude<SourceId, "all">;
 
@@ -81,6 +83,7 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
     storeLayout(next);
   }
   const [editing, setEditing] = createSignal(false);
+  const drawer = createSidebarDrawer();
   const dragHost = { layout, preview: setLayout, commit: changeLayout };
   const lanes = () => layout()[section()];
   const viewCards = createMemo(() => Object.values(lanes()).flat());
@@ -120,8 +123,8 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
     const timer = window.setInterval(() => void loadHistory(), HISTORY_REFRESH_MS);
     // Keeps "Updated 3m ago" current.
     const clock = window.setInterval(() => setNow(Date.now()), 30_000);
-    // Escape leaves layout edit mode (a drag in progress takes its own Escape first).
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setEditing(false);
+    // Escape closes the drawer, else leaves layout edit mode (a drag in progress takes its own Escape first).
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !drawer.escape() && setEditing(false);
     window.addEventListener("keydown", onKey);
     onCleanup(() => {
       window.removeEventListener("keydown", onKey);
@@ -135,16 +138,11 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
   const cols = createMemo(() => columns(slice(), range()));
   const models = createMemo(() => byModel(slice()));
   const grid = createMemo(() => weekGrid(slice()));
-  const shares = createMemo(() =>
-    SOURCE_ORDER.map((s) => ({
-      source: s,
-      tokens: sum(slice().filter((b) => b.source === s)).tokens,
-    })).filter((part) => part.tokens > 0),
-  );
+  const shares = createMemo(() => sourceShares(slice()));
   const providers = createMemo(() =>
     props.snapshot.providers.filter((p) => (source() === "all" || p.source === source()) && p.status !== "not_set_up"),
   );
-  const shownSources = createMemo(() => SOURCE_ORDER.filter((s) => source() === "all" || s === source()));
+  const shownSources = createMemo(() => legendSources(props.snapshot, slice(), source()));
   const rangeText = () => (range() === "today" ? "today" : range() === "7d" ? "last 7 days" : "last 30 days");
 
   const cardData: CardData = {
@@ -200,20 +198,20 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
           source={source()}
           section={section()}
           active={onAnalytics()}
-          onSource={(id) => {
-            setSource(id);
-            setTab("analytics");
-          }}
-          onSection={(id) => {
-            setSection(id);
-            setTab("analytics");
-          }}
+          snapshot={props.snapshot}
+          buckets={history()?.buckets ?? []}
+          open={drawer.open()}
+          onSource={setSource}
+          onSection={setSection}
+          onTab={setTab}
+          onPicked={drawer.close}
         />
 
-        <main class="analytics__main">
+        <main class="analytics__main" inert={drawer.open() || undefined}>
           <Show when={tab() === "analytics"}>
             <div class="analytics__header">
-              <div>
+              <div class="analytics__heading">
+                <SidebarMenuButton drawer={drawer} />
                 <h1 class="analytics__title">Usage Analytics</h1>
                 <p class="analytics__subtitle">
                   Limits are live from each provider. Tokens are measured from the tools' own records.
@@ -279,18 +277,7 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
               </Show>
             </div>
 
-            <footer class="analytics__footer">
-              <span class="confidence-pill">
-                <span class="confidence-pill__icon" aria-hidden="true">
-                  {props.snapshot.confidence === "high" ? "✓" : "!"}
-                </span>
-                Confidence: {props.snapshot.confidence}
-              </span>
-              <span>
-                Limits: live from each provider. Tokens: Claude Code transcripts, Codex session logs, Cursor usage
-                events, OpenCode and Antigravity conversation databases.
-              </span>
-            </footer>
+            <AnalyticsFooter confidence={props.snapshot.confidence} />
           </Show>
 
           <Show when={tab() === "checkup"}>
