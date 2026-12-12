@@ -5,6 +5,7 @@ import AnalyticsView from "./features/analytics/AnalyticsView";
 import { PanelOrTakeover, TakeoverDialog } from "./features/updates/Takeover";
 import { createReadableFloor } from "./lib/backdrop";
 import { readStartView, resolveStartView } from "./lib/layout";
+import { createLiveSnapshot, createRefreshSchedule } from "./lib/resetTimers";
 import { openWhatsNewAtLaunch, startUpdates } from "./lib/takeover";
 import {
   type Appearance,
@@ -167,6 +168,9 @@ export default function App() {
     onCleanup(() => stops.forEach((stop) => void stop.then((unlisten) => unlisten())));
   });
 
+  // The panel and Analytics count down between reads (#79); the tray follows each read, so its menus aren't rebuilt every minute.
+  const shown = createLiveSnapshot(snapshot);
+
   // The tray tooltip, status line, dot and rings follow each complete snapshot.
   createEffect(() => {
     const current = snapshot();
@@ -174,11 +178,7 @@ export default function App() {
     showTray(current, themeId());
   });
 
-  createEffect(() => {
-    const ms = refreshMs();
-    const timer = window.setInterval(() => void refreshSnapshot(), ms);
-    onCleanup(() => window.clearInterval(timer));
-  });
+  createRefreshSchedule(refreshMs, snapshot, () => void refreshSnapshot());
 
   function handleRefreshInterval(ms: number) {
     setRefreshMs(ms);
@@ -212,7 +212,7 @@ export default function App() {
       fallback={
         <PanelOrTakeover>
           <QuickPanel
-            snapshot={snapshot()}
+            snapshot={shown()}
             firstRun={firstRun}
             savedAt={savedAt()}
             refreshFailed={refreshFailed()}
@@ -229,7 +229,7 @@ export default function App() {
       }
     >
       <AnalyticsView
-        snapshot={snapshot()}
+        snapshot={shown()}
         themeId={themeId()}
         onThemeChange={handleThemeChange}
         appearance={appearance()}
