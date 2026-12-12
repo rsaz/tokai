@@ -1,13 +1,13 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { createPanelFit } from "../lib/panelFit";
 import { panelTabSignal } from "../lib/panelTab";
-import type { SourceId, UsageSnapshot } from "../lib/types";
+import type { SourceId, UsageLimit, UsageSnapshot } from "../lib/types";
 import { API_SEPARATE, bottomRows, noFiguresNote, resetCaption, staleLabel, unavailableNote } from "../lib/usageRows";
 import { usageTone } from "../lib/usageTone";
 import { dragFromBar, setPanelPinned } from "../lib/windowMode";
 import AppName from "./AppName";
 import { ChartIcon, CloseIcon, ExternalIcon, ModelMark, PinIcon, RefreshIcon, ToolIcon } from "./icons";
-import ProgressBar from "./ProgressBar";
+import { MeterBar } from "./ProgressBar";
 import UsageCards from "./UsageCards";
 
 const PIN_STORAGE_KEY = "tokai.panel.pinned";
@@ -170,6 +170,8 @@ export default function QuickPanel(props: QuickPanelProps) {
       tab?: SourceId;
       /** First row of the bottom section: drawn with a divider above. */
       separator?: boolean;
+      /** The limit behind the row: its bar gets the even-pace mark. */
+      limit?: UsageLimit;
     }[] = [];
 
     /** Value rows go last, below a divider, with limit resets closing the list. */
@@ -202,6 +204,7 @@ export default function QuickPanel(props: QuickPanelProps) {
           usedPercent: limit.usedPercent,
           detail: limit.detail ?? reset,
           source: selected,
+          limit,
         });
       }
       if (provider?.hasApi) {
@@ -608,10 +611,7 @@ export default function QuickPanel(props: QuickPanelProps) {
                       <span class="model-row__detail">{meter.detail}</span>
                     </Show>
                   </div>
-                  <ProgressBar
-                    usedPercent={meter.usedPercent ?? 0}
-                    tone={meter.usedPercent == null ? "muted" : "semantic"}
-                  />
+                  <MeterBar usedPercent={meter.usedPercent} limit={meter.limit} />
                   <span class="model-row__pct">{meter.usedPercent == null ? "–" : `${meter.usedPercent}%`}</span>
                 </div>
               </Show>
