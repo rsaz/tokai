@@ -1,0 +1,238 @@
+{
+  "date": "2026-12-14",
+  "takenAt": "2026-12-14T22:30:39.098Z",
+  "repo": {
+    "stars": 10,
+    "forks": 5,
+    "watchers": 2
+  },
+  "releases": [
+    {
+      "tag": "v1.12.1",
+      "publishedAt": "2026-12-14T12:07:45Z",
+      "counts": {
+        "updateChecks": 24,
+        "linuxRpm": 2,
+        "linuxAppImage": 6,
+        "linuxDeb": 4,
+        "macDmg": 3,
+        "windowsExe": 7,
+        "windowsMsi": 2,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.12.0",
+      "publishedAt": "2026-12-14T11:02:20Z",
+      "counts": {
+        "updateChecks": 11,
+        "linuxRpm": 1,
+        "linuxAppImage": 3,
+        "linuxDeb": 1,
+        "macDmg": 2,
+        "windowsExe": 3,
+        "windowsMsi": 2,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.11.0",
+      "publishedAt": "2026-12-13T00:05:35Z",
+      "counts": {
+        "updateChecks": 35,
+        "linuxRpm": 3,
+        "linuxAppImage": 5,
+        "linuxDeb": 5,
+        "macDmg": 4,
+        "windowsExe": 7,
+        "windowsMsi": 3,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.10.0",
+      "publishedAt": "2026-12-12T07:58:45Z",
+      "counts": {
+        "updateChecks": 28,
+        "linuxRpm": 3,
+        "linuxAppImage": 6,
+        "linuxDeb": 3,
+        "macDmg": 4,
+        "windowsExe": 6,
+        "windowsMsi": 5,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.9.0",
+      "publishedAt": "2026-12-11T06:19:18Z",
+      "counts": {
+        "updateChecks": 41,
+        "linuxRpm": 4,
+        "linuxAppImage": 6,
+        "linuxDeb": 5,
+        "macDmg": 8,
+        "windowsExe": 9,
+        "windowsMsi": 5,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.8.0",
+      "publishedAt": "2026-12-11T04:12:52Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 3,
+        "linuxDeb": 1,
+        "macDmg": 3,
+        "windowsExe": 3,
+        "windowsMsi": 3,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.7.0",
+      "publishedAt": "2026-12-10T21:35:14Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 3,
+        "windowsExe": 3,
+        "windowsMsi": 1,
+        "macUpdate": 3
+      }
+    },
+    {
+      "tag": "v1.6.0",
+      "publishedAt": "2026-12-10T10:21:22Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 1,
+        "windowsMsi": 1,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.5.0",
+      "publishedAt": "2026-12-09T23:41:48Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 4,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 2,
+        "windowsMsi": 1,
+        "macUpdate": 3
+      }
+    },
+    {
+      "tag": "v1.4.0",
+      "publishedAt": "2026-12-09T22:02:40Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 2,
+        "macDmg": 1,
+        "windowsExe": 4,
+        "windowsMsi": 1,
+        "macUpdate": 3
+      }
+    },
+    {
+      "tag": "v1.3.1",
+      "publishedAt": "2026-12-09T09:03:09Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 5,
+        "windowsMsi": 1,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.3.0",
+      "publishedAt": "2026-12-09T04:11:42Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 3,
+        "windowsMsi": 1,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.2.1",
+      "publishedAt": "2026-12-08T19:50:54Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 2,
+        "windowsMsi": 1,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.2.0",
+      "publishedAt": "2026-12-08T19:29:55Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 1,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 4,
+        "windowsMsi": 1,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.1.1",
+      "publishedAt": "2026-12-08T05:18:34Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 9,
+        "windowsMsi": 1,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.1.0",
+      "publishedAt": "2026-12-08T04:49:49Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 2,
+        "windowsMsi": 1,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.0.0",
+      "publishedAt": "2026-12-08T03:10:18Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 3,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 2,
+        "windowsMsi": 2,
+        "macUpdate": 1
+      }
+    }
+  ],
+  "traffic": null
+}
