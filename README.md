@@ -140,11 +140,11 @@ Where your desktop has a tray (Windows, the macOS menu bar, KDE, XFCE, Cinnamon,
 - Clicking away or the panel's **X** hides it to the tray. The tray menu has **Show Tokai, Refresh now, Open Analytics, Check for updates** (or **Update to X.Y.Z** once one is found), **Start at login** and **Quit**.
 - The icon's tooltip (Windows, macOS) has a line per tool with its reset time and what kind of reset it is: "Codex 3% · resets in 3h 30m (5-hour)". On Linux the same figures are the first line of the tray menu. A small dot appears when a limit passes 80%.
 - On macOS there is no Dock icon.
-- **A ring per tool** (off until you turn it on in **Settings → Tray and startup**): each tool gets its own tray icon in place of the Tokai icon. The ring is its weekly limit (monthly on Cursor) colored by how fast it burns: green on an even pace, yellow more than 10 points ahead of it, red at twice the even pace once half is used. Its bar in the panel shows how full the limit is instead, so late in a week a ring on pace can stay green while its bar is red; the ring's card says "on pace". A white notch marks today's even share, and a red **!** shows only while the tool cannot be used. On Windows and macOS, hover a ring for a card with every limit; on Linux the same lines head the ring's menu.
+- **A ring per tool** (off until you turn it on in **Settings → Tray rings**): each tool gets its own tray icon in place of the Tokai icon. The ring is its weekly limit (monthly on Cursor) colored by how fast it burns: green on an even pace, yellow more than 10 points ahead of it, red at twice the even pace once half is used. Its bar in the panel shows how full the limit is instead, so late in a week a ring on pace can stay green while its bar is red; the ring's card says "on pace". A white notch marks today's even share, and a red **!** shows only while the tool cannot be used. On Windows and macOS, hover a ring for a card with every limit; on Linux the same lines head the ring's menu.
 
 Without a tray (plain GNOME), clicking away minimizes the panel to the dock and the **X** quits.
 
-Rather not have the icon? Turn off **Show Tokai in the tray** (menu bar on macOS) in **Settings → Tray and startup**. Tokai then behaves as with no tray: clicking away minimizes, the **X** quits, the shortcut still opens it, and on macOS the Dock icon comes back. Turning it on again needs no restart.
+Rather not have the icon? Turn off **Show Tokai in the tray** (menu bar on macOS) in **Settings → Essentials**. Tokai then behaves as with no tray: clicking away minimizes, the **X** quits, the shortcut still opens it, and on macOS the Dock icon comes back. Turning it on again needs no restart.
 
 ### Notifications
 
@@ -222,7 +222,7 @@ Where each sign-in and log is read on Linux, macOS and Windows: [docs/platforms.
 - **No tray icon on GNOME.** Install or enable the AppIndicator extension; Tokai switches to the tray without a restart.
 - **A keyboard shortcut** (`Ctrl+Shift+U`) toggles the panel where the desktop allows app shortcuts. On GNOME Wayland, add a custom shortcut in Settings that runs `tokai --toggle`.
 - **The panel opens in the middle of the screen, or with borders** (Hyprland and other Wayland setups). Tokai needs XWayland to sit in its corner, and now prefers it even when the session's `GDK_BACKEND` puts Wayland first. Set `TOKAI_GDK_BACKEND` to choose a backend for Tokai alone; on a tiling compositor, a float-and-pin window rule for the class `Tokai` helps. The panel stays inside the screen's free area, below bars such as Waybar (on Hyprland Tokai asks the compositor for that space), and scrolls when the screen is short. The [guide](https://rsaz.github.io/tokai/docs/#linux-desktops) has the details.
-- **Start at login** is in **Settings → Tray and startup** and in the tray menu. With the icon on, Tokai starts quietly in the tray; without one, it opens the panel.
+- **Start at login** is in **Settings → Essentials** and in the tray menu. With the icon on, Tokai starts quietly in the tray; without one, it opens the panel.
 
 ## Uninstall
 

@@ -1,6 +1,7 @@
 import { createResource, Match, Switch } from "solid-js";
 import { openUpdate, openWhatsNew } from "../../lib/takeover";
 import { autoCheck, checkForUpdate, installKind, setAutoCheck, updateBusy, updateState } from "../../lib/updates";
+import { Setting, SettingsSection, SwitchSetting } from "./Setting";
 
 /** When the last check said there was nothing newer, in words. */
 function checkedAgo(at: number): string {
@@ -10,7 +11,7 @@ function checkedAgo(at: number): string {
   return `${Math.round(minutes / 60)} h ago`;
 }
 
-/** Settings → Updates: automatic checks, a check by hand, and What's new. */
+/** Settings → Updates: the version, a check by hand, automatic checks, and What's new. */
 export default function UpdatesSection() {
   const [kind] = createResource(installKind);
   const status = () => {
@@ -30,16 +31,13 @@ export default function UpdatesSection() {
   };
 
   return (
-    <section class="card settings-section">
-      <h2 class="card__title">Updates</h2>
-      <div class="setting">
-        <div class="setting__text">
-          <span class="setting__label">Tokai {__APP_VERSION__}</span>
-          <span class="setting__hint" aria-live="polite">
-            {status()}
-            {kind() && !kind()?.canInstall ? ` ${kind()?.note}` : ""}
-          </span>
-        </div>
+    <SettingsSection id="updates" title="Updates" find="version upgrade release about">
+      <Setting
+        label={`Tokai ${__APP_VERSION__}`}
+        find="version check now install update"
+        live
+        hint={`${status()}${kind() && !kind()?.canInstall ? ` ${kind()?.note}` : ""}`}
+      >
         <Switch
           fallback={
             <button
@@ -58,37 +56,24 @@ export default function UpdatesSection() {
             </button>
           </Match>
         </Switch>
-      </div>
-      <div class="setting">
-        <div class="setting__text">
-          <span class="setting__label" id="auto-update-label">
-            Check for updates automatically
-          </span>
-          <span class="setting__hint">
-            At launch and every 6 hours, Tokai reads one small public file from GitHub. Nothing is sent, and nothing
-            installs until you click Update.
-          </span>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          class={`switch${autoCheck() ? " is-on" : ""}`}
-          aria-checked={autoCheck()}
-          aria-labelledby="auto-update-label"
-          onClick={() => setAutoCheck(!autoCheck())}
-        >
-          <span class="switch__knob" />
-        </button>
-      </div>
-      <div class="setting">
-        <div class="setting__text">
-          <span class="setting__label">What's new</span>
-          <span class="setting__hint">The tour of this version's features, as after an update.</span>
-        </div>
+      </Setting>
+      <SwitchSetting
+        id="auto-update-label"
+        label="Check for updates automatically"
+        find="auto update github"
+        hint="At launch and every 6 hours, Tokai reads one small public file from GitHub. Nothing is sent, and nothing installs until you click Update."
+        on={autoCheck()}
+        onToggle={() => setAutoCheck(!autoCheck())}
+      />
+      <Setting
+        label="What's new"
+        find="release notes changelog tour"
+        hint="The tour of this version's features, as after an update."
+      >
         <button type="button" class="analytics__back" onClick={openWhatsNew}>
           Show
         </button>
-      </div>
-    </section>
+      </Setting>
+    </SettingsSection>
   );
 }

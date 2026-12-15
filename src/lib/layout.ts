@@ -84,7 +84,7 @@ export function readStartView(): StartView {
 
 const [storedView, setStoredView] = createSignal<StartView | null>(null);
 
-/** The start view, reactive: the sidebar pin and Settings → Layout show the same one. */
+/** The start view, reactive: the sidebar pin and Settings → Essentials (Open on) show the same one. */
 export function startView(): StartView {
   return storedView() ?? readStartView();
 }
@@ -107,7 +107,7 @@ function writeStartView(view: StartView, beforePin: StartView | null): void {
   save(BEFORE_PIN_KEY, beforePin);
 }
 
-/** Settings → Open on: a choice of its own, so no pin is waiting to be undone. */
+/** Settings → Essentials → Open on: a choice of its own, so no pin is waiting to be undone. */
 export function storeStartView(view: StartView): void {
   writeStartView(view, null);
 }
