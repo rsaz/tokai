@@ -11,6 +11,7 @@ pub(super) use super::claude_line::parse;
 use super::claude_line::{reply_of, ClaudeLine, Reply};
 use super::leaks::{ClaudeScan, Leaks};
 use super::sessions::project_name;
+use super::speed::{self, ClaudeClock, Closed};
 use super::stats::FileStats;
 use super::tail::has;
 use super::{
@@ -21,6 +22,8 @@ use serde::{Deserialize, Serialize};
 const INDEX: &str = "history-claude";
 /// 3: file cursors carry session stats, so every transcript is read again once.
 const VERSION: u32 = 3;
+/// Mixed into a reply's key to mark its timing as counted in `seen`.
+const TIMED: u64 = 0x7469_6d65_6400_0001;
 
 #[derive(Default, Serialize, Deserialize)]
 struct Index {
@@ -145,6 +148,8 @@ struct FileRead {
     cursor: FileCursor,
     /// Replies in file order, not yet deduplicated.
     replies: Vec<Reply>,
+    /// Replies whose turn closed in this read, with their timing.
+    timings: Vec<Closed>,
     leaks: Leaks,
     project: Option<String>,
     failed: bool,
@@ -188,6 +193,8 @@ fn read_file(path: PathBuf, mut cursor: FileCursor, since: i64) -> FileRead {
     }
     let mut scan = ClaudeScan::default();
     let mut replies = Vec::new();
+    let mut timings = Vec::new();
+    let mut clock: ClaudeClock = serde_json::from_value(cursor.state.clone()).unwrap_or_default();
     let mut project = None;
     let mut need_project = cursor.stats.project.is_empty();
     let needles: [&[u8]; 2] = [b"\"usage\"", b"\"type\":\"user\""];
@@ -195,6 +202,11 @@ fn read_file(path: PathBuf, mut cursor: FileCursor, since: i64) -> FileRead {
         let leak = ClaudeScan::wants(raw);
         let usage = has(raw, b"\"usage\"");
         let cwd = need_project && has(raw, b"\"cwd\"");
+        // Every user line, tool results too, starts the next reply's clock.
+        if has(raw, b"\"type\":\"user\"") {
+            let tool_result = has(raw, b"\"tool_result\"");
+            timings.extend(speed::claude_user_ms(raw).and_then(|ms| clock.user(ms, tool_result)));
+        }
         if !(leak || usage || cwd) {
             return;
         }
@@ -211,14 +223,20 @@ fn read_file(path: PathBuf, mut cursor: FileCursor, since: i64) -> FileRead {
             need_project = name.is_empty();
             project = (!name.is_empty()).then_some(name);
         }
-        if usage {
-            replies.extend(reply_of(&line, since));
+        if let Some(reply) = reply_of(&line, since).filter(|_| usage) {
+            if let Some(ms) = speed::line_ms(line.timestamp.as_deref()) {
+                let (key, at, model, tokens) = &reply;
+                timings.extend(clock.reply(*key, *at, model, tokens.output, ms));
+            }
+            replies.push(reply);
         }
     });
+    cursor.state = serde_json::to_value(&clock).unwrap_or_default();
     FileRead {
         path,
         cursor,
         replies,
+        timings,
         leaks: scan.leaks,
         project,
         failed: result.is_err(),
@@ -248,6 +266,21 @@ fn count_file(
         let context = tokens.input + tokens.cache_read + tokens.cache_write;
         stats.turn(at, &tokens, context);
     }
+    // A reply copied into a resumed session is timed once too.
+    for (reply, turn) in read.timings {
+        if let Some(key) = reply.key.map(|k| k ^ TIMED) {
+            if seen.insert(key, reply.at).is_some() {
+                continue;
+            }
+        }
+        speed::add_timed(
+            totals,
+            "claude",
+            &reply.model,
+            reply.at,
+            (turn.output, turn.ms),
+        );
+    }
     if cursor.offset > 0 {
         stats.add_leaks(read.leaks, Leaks::default());
         stats.forget_before(since);
@@ -260,6 +293,72 @@ fn count_file(
 mod tests {
     use super::*;
     use crate::providers::timefmt::parse_iso_to_unix;
+
+    #[test]
+    fn a_reply_is_timed_once_from_its_prompt_to_its_last_line() {
+        let dir = std::env::temp_dir().join(format!("tokai-claude-speed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let at = |t: &str| format!("2026-12-07T17:{t}Z");
+        let user = |t: &str| {
+            format!(
+                r#"{{"type":"user","timestamp":"{}","message":{{"role":"user","content":"go"}}}}"#,
+                at(t)
+            )
+        };
+        let result = |t: &str| {
+            format!(
+                r#"{{"type":"user","timestamp":"{}","message":{{"role":"user","content":[{{"type":"tool_result","tool_use_id":"t","content":"ok"}}]}}}}"#,
+                at(t)
+            )
+        };
+        let reply = |t: &str, id: &str, out: u64| {
+            format!(
+                r#"{{"type":"assistant","timestamp":"{}","requestId":"r-{id}","message":{{"id":"{id}","model":"claude-opus-5-5","usage":{{"input_tokens":10,"output_tokens":{out}}}}}}}"#,
+                at(t)
+            )
+        };
+        let session = [
+            user("00:00.000"),
+            reply("00:04.000", "a", 600),
+            reply("00:10.000", "a", 600),
+            // The tool runs 50 s; the next reply is timed from its result.
+            result("01:00.000"),
+            reply("01:05.500", "b", 300),
+            user("02:00.000"),
+        ];
+        // A resumed session copies reply a, prompt and all.
+        let copy = [
+            user("00:00.000"),
+            reply("00:10.000", "a", 600),
+            user("00:30.000"),
+        ];
+        let files: Vec<PathBuf> = [session.join("\n"), copy.join("\n")]
+            .iter()
+            .enumerate()
+            .map(|(n, body)| {
+                let path = dir.join(format!("{n}.jsonl"));
+                std::fs::write(&path, format!("{body}\n")).unwrap();
+                path
+            })
+            .collect();
+        let since = parse_iso_to_unix("2026-12-01T00:00:00Z").unwrap();
+        let jobs = files
+            .iter()
+            .map(|p| (p.clone(), FileCursor::default()))
+            .collect();
+        let (mut seen, mut totals) = (HashMap::new(), HashMap::new());
+        for read in read_parallel(jobs, since) {
+            count_file(read, &mut seen, &mut totals, since);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        let timed = totals
+            .values()
+            .fold((0, 0), |(o, m), b| (o + b.timed_output, m + b.timed_ms));
+        // a: 600 in 10 s; b: 300 in 5.5 s; the copy of a adds nothing.
+        assert_eq!(timed, (900, 15_500));
+        assert_eq!(totals.values().map(|b| b.output).sum::<u64>(), 900);
+    }
 
     #[test]
     fn each_transcript_folder_is_read_once_and_xdg_is_found_everywhere() {

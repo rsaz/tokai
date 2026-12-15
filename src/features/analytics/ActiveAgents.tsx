@@ -5,6 +5,7 @@ import { compact, modelName } from "../../lib/history";
 import { type SessionFlag, sessionFlags } from "../../lib/sessionFlags";
 import { displayTitle, loadNames, rename, sessionKey, storeNames } from "../../lib/sessionNames";
 import { burnShares, getActiveSessions, idleText, sessionsFor, TOOL_NAMES } from "../../lib/sessions";
+import { liveSpeed } from "../../lib/tokenSpeed";
 import type { ActiveSession, SourceId, Subagent } from "../../lib/types";
 
 const SESSIONS_REFRESH_MS = 30_000;
@@ -89,8 +90,8 @@ export default function ActiveAgents(props: { source: SourceId; now: number }) {
             <span role="columnheader">Session</span>
             <span role="columnheader">Model</span>
             <span role="columnheader">Burn share</span>
-            <span class="num" role="columnheader">
-              Context
+            <span class="num" role="columnheader" title="Context of the last turn · output tokens per second of the newest timed turn">
+              Context · speed
             </span>
             <span class="num" role="columnheader">
               Age
@@ -163,12 +164,14 @@ export default function ActiveAgents(props: { source: SourceId; now: number }) {
                   </span>
                 </span>
                 <span
-                  class="num"
-                  classList={{ "num--warn": has(s, "context") }}
+                  class="num agents__ctx"
                   role="cell"
-                  title="Input and cache tokens of the last turn"
+                  title={`Context: ${s.contextTokens.toLocaleString()} input and cache tokens of the last turn\n${liveSpeed(s, props.now / 1000).title}`}
                 >
-                  {compact(s.contextTokens)}
+                  <span classList={{ "num--warn": has(s, "context") }}>{compact(s.contextTokens)}</span>
+                  <span class="agents__speed" classList={{ "is-idle": liveSpeed(s, props.now / 1000).idle }}>
+                    {liveSpeed(s, props.now / 1000).text}
+                  </span>
                 </span>
                 <span class="num" classList={{ "num--warn": has(s, "long-lived") }} role="cell">
                   {idleText(props.now / 1000 - s.startedAt)}

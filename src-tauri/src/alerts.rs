@@ -1100,6 +1100,7 @@ pub(crate) mod tests {
             last_at: NOW,
             hour_tokens,
             context_tokens: 0,
+            speed: Default::default(),
             leaks: Default::default(),
             agents: Default::default(),
         }

@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { ModelMark } from "../../components/icons";
 import { type Column, compact, type ModelRow, modelName } from "../../lib/history";
+import { modelSpeed } from "../../lib/tokenSpeed";
 import { TOOL_NAMES } from "../../lib/sessions";
 import type { SourceId } from "../../lib/types";
 
@@ -211,6 +212,9 @@ export function ModelsTable(props: { rows: ModelRow[]; total: number; compactVie
               <th class="num">Cache write</th>
               <th class="num">Cache read</th>
             </Show>
+            <th class="num" title="Output tokens per second over the timed turns in this range, end to end">
+              Avg tok/s
+            </th>
             <th class="num">Tokens</th>
             <th>Share</th>
           </tr>
@@ -219,6 +223,7 @@ export function ModelsTable(props: { rows: ModelRow[]; total: number; compactVie
           <For each={props.rows}>
             {(row) => {
               const share = () => (props.total > 0 ? Math.round((row.tokens / props.total) * 100) : 0);
+              const speed = () => modelSpeed(row);
               return (
                 <tr>
                   <td>
@@ -234,6 +239,9 @@ export function ModelsTable(props: { rows: ModelRow[]; total: number; compactVie
                     <td class="num">{compact(row.cacheWrite)}</td>
                     <td class="num">{compact(row.cacheRead)}</td>
                   </Show>
+                  <td class="num" classList={{ "num--none": speed().text === "—" }} title={speed().title}>
+                    {speed().text}
+                  </td>
                   <td class="num">{compact(row.tokens)}</td>
                   <td>
                     <div class="model-table__bar-wrap">

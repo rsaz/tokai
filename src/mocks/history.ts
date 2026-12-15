@@ -8,13 +8,14 @@ export function sampleHistory(): UsageHistory {
   const now = Math.floor(Date.now() / 1000);
   const start = now - 30 * 86_400;
   const buckets: HourBucket[] = [];
-  const models: [HourBucket["source"], string, number][] = [
-    ["claude", "claude-opus-5-5", 900_000],
-    ["claude", "claude-fable-5-2", 120_000],
-    ["codex", "gpt-6.1-terra", 260_000],
-    ["cursor", "default", 80_000],
-    ["opencode", "opencode-go/deepseek-v4.1-flash", 110_000],
-    ["agy", "gemini-4-neon", 190_000],
+  // Source, model, tokens per hour, and tokens per second (0: the tool's logs time no turn).
+  const models: [HourBucket["source"], string, number, number][] = [
+    ["claude", "claude-opus-5-5", 900_000, 52],
+    ["claude", "claude-fable-5-2", 120_000, 74],
+    ["codex", "gpt-6.1-terra", 260_000, 38],
+    ["cursor", "default", 80_000, 0],
+    ["opencode", "opencode-go/deepseek-v4.1-flash", 110_000, 106],
+    ["agy", "gemini-4-neon", 190_000, 0],
   ];
   for (let t = start - (start % 3600); t <= now; t += 3600) {
     const d = new Date(t * 1000);
@@ -23,8 +24,10 @@ export function sampleHistory(): UsageHistory {
     const recent = t >= now - 6 * 3600;
     if (!working && !recent) continue;
     const quiet = recent ? 0.15 : 1;
-    for (const [i, [source, model, base]] of models.entries()) {
+    for (const [i, [source, model, base, tokS]] of models.entries()) {
       const wave = (0.5 + 0.5 * Math.sin(t / 50_000 + i)) * quiet;
+      // Most replies are timed; tool acknowledgements are not.
+      const timedOutput = tokS ? Math.round(base * 0.3 * wave * 0.85) : 0;
       buckets.push({
         source,
         model,
@@ -35,6 +38,8 @@ export function sampleHistory(): UsageHistory {
         cacheWrite: Math.round(base * 0.4 * wave),
         requests: Math.round(20 * wave),
         cents: 0,
+        timedOutput,
+        timedMs: tokS ? Math.round((timedOutput / (tokS * (0.9 + 0.2 * Math.sin(t / 9_000)))) * 1000) : 0,
       });
     }
   }
