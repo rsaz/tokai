@@ -1,23 +1,37 @@
 {
   "date": "2026-12-15",
-  "takenAt": "2026-12-15T02:21:36.918Z",
+  "takenAt": "2026-12-15T22:05:48.971Z",
   "repo": {
-    "stars": 10,
+    "stars": 19,
     "forks": 6,
     "watchers": 2
   },
   "releases": [
     {
+      "tag": "v1.13.0",
+      "publishedAt": "2026-12-15T22:00:21Z",
+      "counts": {
+        "updateChecks": 0,
+        "linuxRpm": 0,
+        "linuxAppImage": 0,
+        "linuxDeb": 0,
+        "macDmg": 0,
+        "windowsExe": 0,
+        "windowsMsi": 0,
+        "macUpdate": 0
+      }
+    },
+    {
       "tag": "v1.12.2",
       "publishedAt": "2026-12-14T22:44:44Z",
       "counts": {
-        "updateChecks": 8,
-        "linuxRpm": 1,
-        "linuxAppImage": 2,
-        "linuxDeb": 1,
-        "macDmg": 2,
-        "windowsExe": 2,
-        "windowsMsi": 1,
+        "updateChecks": 63,
+        "linuxRpm": 5,
+        "linuxAppImage": 5,
+        "linuxDeb": 4,
+        "macDmg": 11,
+        "windowsExe": 9,
+        "windowsMsi": 5,
         "macUpdate": 1
       }
     },
@@ -27,11 +41,11 @@
       "counts": {
         "updateChecks": 26,
         "linuxRpm": 2,
-        "linuxAppImage": 6,
+        "linuxAppImage": 7,
         "linuxDeb": 4,
-        "macDmg": 3,
-        "windowsExe": 8,
-        "windowsMsi": 2,
+        "macDmg": 5,
+        "windowsExe": 11,
+        "windowsMsi": 4,
         "macUpdate": 1
       }
     },
@@ -43,7 +57,7 @@
         "linuxRpm": 1,
         "linuxAppImage": 3,
         "linuxDeb": 1,
-        "macDmg": 2,
+        "macDmg": 4,
         "windowsExe": 3,
         "windowsMsi": 2,
         "macUpdate": 1
