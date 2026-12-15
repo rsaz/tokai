@@ -1,4 +1,5 @@
 import { spanText, weeklyOf } from "./burn.ts";
+import { limitPace } from "./limitPace.ts";
 import { trayMainLimit } from "./trayStatus.ts";
 import type { ProviderUsage, UsageLimit, UsageSnapshot } from "./types.ts";
 import { type UsageLevel, usageLevel } from "./usageTone.ts";
@@ -22,9 +23,11 @@ export type TrayRing = {
    */
   alert: boolean;
   /**
-   * The ring's color. Its limit's level, as the panel's bar shows it: green under 50%, amber
-   * from 50%, red from 80%. Amber too, below 50%, when use is ahead of an even pace. Red when
-   * the tool is blocked.
+   * The ring's color: how fast the limit burns (`paceTone`). Green on an even pace, amber more
+   * than 10 points ahead of it (the panel bar's pace rule, `limitPace`), red at twice the even
+   * pace or more with at least half used. Red when the tool is blocked or the ring's limit is
+   * spent. On purpose not the bar's color (how full it is): late in a window a ring on pace stays
+   * green above a red bar, and its card row says "on pace".
    */
   tone: Tone;
   /** The tool's row in the hover card, after its name: "above pace (Weekly 40%, pace now 36%, today's budget 43%)". */
@@ -83,12 +86,15 @@ const known = (l: UsageLimit) => !!l.resetsIn && l.resetsIn !== "unknown" && l.r
  * The status after the tool's name: "Weekly limit reached, back in 2h 10m" when blocked,
  * "over today's budget (Weekly 62%, today's budget 43%)" past today's even share,
  * "above pace (Weekly 40%, pace now 36%, today's budget 43%)" past the even pace now,
- * else "on budget (…)".
+ * else "on budget (…)". The words follow the ring's color: a green ring (within 10 points of an
+ * even pace) past today's budget says "on pace (Weekly 48%, pace now 41%, today's budget 43%)",
+ * never "over today's budget".
  */
 function summaryOf(
   ring: UsageLimit,
   budget: number | null,
   pace: number | null,
+  tone: Tone,
   blocked: Blocked | null,
   now: number,
 ): string {
@@ -98,6 +104,11 @@ function summaryOf(
   }
   const share = `${ring.label} ${pct(ring.usedPercent)}`;
   if (budget === null) return share;
+  if (tone === "good") {
+    if (pace !== null && ring.usedPercent > budget)
+      return `on pace (${share}, pace now ${pace}%, today's budget ${budget}%)`;
+    return `on budget (${share}, today's budget ${budget}%)`;
+  }
   if (ring.usedPercent > budget) return `over today's budget (${share}, today's budget ${budget}%)`;
   if (pace !== null && ring.usedPercent > pace)
     return `above pace (${share}, pace now ${pace}%, today's budget ${budget}%)`;
@@ -112,18 +123,42 @@ function headOf(ring: UsageLimit, budget: number | null): string {
   return parts.join(" · ");
 }
 
-/** "Weekly 62% · resets in 4d 2h", with the dot the panel's bar has. */
-const limitRow = (l: UsageLimit) => ({
+/**
+ * "Weekly 62% · resets in 4d 2h", with the dot the panel's bar has (how full it is). `onPace`
+ * says why a green ring sits above a fuller bar: "Weekly 85% · on pace · resets in 2h".
+ */
+const limitRow = (l: UsageLimit, onPace = false) => ({
   tone: usageLevel(l.usedPercent),
-  text: `${l.label} ${pct(l.usedPercent)}${known(l) ? ` · resets in ${l.resetsIn}` : ""}`,
+  text: `${l.label} ${pct(l.usedPercent)}${onPace ? " · on pace" : ""}${known(l) ? ` · resets in ${l.resetsIn}` : ""}`,
 });
 
 /** One tool's card: "Tokai: Codex alert" (or "Tokai: Codex"), its status, then its limits, main one first. */
 function tipOf(name: string, alert: boolean, tone: Tone, summary: string, limits: UsageLimit[]): TrayTip {
   const title = alert ? `Tokai: ${name} alert` : `Tokai: ${name}`;
-  const rows = [{ tone, text: summary.charAt(0).toUpperCase() + summary.slice(1) }, ...limits.map(limitRow)];
+  // The ring's limit comes first; its dot is the bar's color, which can be amber or red under a green ring.
+  const onPace = (l: UsageLimit, i: number) => i === 0 && tone === "good" && usageLevel(l.usedPercent) !== "good";
+  const rows = [
+    { tone, text: summary.charAt(0).toUpperCase() + summary.slice(1) },
+    ...limits.map((l, i) => limitRow(l, onPace(l, i))),
+  ];
   const text = [`${tone === "good" ? "✅" : "⚠️"} ${title}`, ...rows.map((r) => `${DOT[r.tone]} ${r.text}`)].join("\n");
   return { title, alert, tone, rows, text };
+}
+
+/**
+ * How fast a limit burns. Green within 10 points of an even pace (`limitPace`, the mark on the
+ * panel's bars), amber further ahead, red at twice the even share or more once the limit is at
+ * least half used (its bar amber or red). Without that floor, early in a window a little use is
+ * already twice the tiny even share: 15% six hours into a week would be red. A limit with no
+ * known window has no pace: its fill level decides, as on the panel's bar.
+ */
+export function paceTone(limit: UsageLimit, now: number): Tone {
+  if (limit.usedPercent >= 100) return "bad";
+  const pace = limitPace(limit, now);
+  if (!pace) return usageLevel(limit.usedPercent);
+  if (!pace.ahead) return "good";
+  const halfUsed = usageLevel(limit.usedPercent) !== "good";
+  return halfUsed && limit.usedPercent >= 200 * pace.elapsed ? "bad" : "warn";
 }
 
 /** A connected tool's ring, or null when it has no limit to draw. */
@@ -133,11 +168,9 @@ export function trayRing(provider: ProviderUsage, now: number): TrayRing | null 
   if (!ring) return null;
   const budget = dayBudget(ring, now);
   const pace = evenShare(ring, now);
-  const ahead = pace !== null && ring.usedPercent > pace;
   const blocked = blockedNow(provider, now);
-  const level = usageLevel(ring.usedPercent);
-  const tone: Tone = blocked ? "bad" : level === "good" && ahead ? "warn" : level;
-  const summary = summaryOf(ring, budget, pace, blocked, now);
+  const tone: Tone = blocked ? "bad" : paceTone(ring, now);
+  const summary = summaryOf(ring, budget, pace, tone, blocked, now);
   const rest = provider.limits.filter((l) => l !== ring && !isMoney(l)).sort((a, b) => b.usedPercent - a.usedPercent);
   const others = rest.map((l) => `${l.label} ${pct(l.usedPercent)}`);
   const alert = !!blocked;

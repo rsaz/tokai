@@ -42,35 +42,68 @@ assert(dayBudget(limit("5-hour", 10, 0.1, 5 * 3600), noon) === null, "a 5-hour w
   assert(r?.lines[2] === "5-hour 70%", `other limits follow: ${r?.lines[2]}`);
 }
 
-// The ring's color is the panel bar's: green under 50%, amber from 50%, red from 80%. Late in
-// the window (day 7: pace 93%) no pace rule is in play, so only the level decides.
+// The ring's color is how fast the limit burns, not how full it is. Noon of day 3: the even pace is 36%.
+// Green within 10 points of it, amber further ahead, red at twice it (71%) or more.
 {
-  const toneAt = (used: number) => trayRing(tool("codex", "Codex", [limit("Weekly limit", used, 7)]), noon)?.tone;
-  assert(toneAt(49) === "good" && toneAt(50) === "warn", `amber starts at 50%: ${toneAt(49)}, ${toneAt(50)}`);
-  assert(toneAt(79) === "warn" && toneAt(80) === "bad", `red starts at 80%: ${toneAt(79)}, ${toneAt(80)}`);
-  assert(!trayRing(tool("codex", "Codex", [limit("Weekly limit", 90, 7)]), noon)?.alert, "90% is red, not blocked");
+  const toneAt = (used: number) => trayRing(tool("codex", "Codex", [limit("Weekly limit", used, 3)]), noon)?.tone;
+  assert(toneAt(45) === "good" && toneAt(46) === "warn", `amber past pace + 10: ${toneAt(45)}, ${toneAt(46)}`);
+  assert(toneAt(71) === "warn" && toneAt(72) === "bad", `red at twice the pace: ${toneAt(71)}, ${toneAt(72)}`);
+  // Late in the window (day 7: pace 93%) a full limit on pace stays green; a fill level alone never turns it amber.
+  const late = trayRing(tool("codex", "Codex", [limit("Weekly limit", 90, 7)]), noon);
+  assert(late?.tone === "good" && !late.alert, `90% on day 7 is on pace: ${JSON.stringify(late)}`);
+  // Its card row keeps the bar's red dot and says why the ring is green.
+  assert(
+    late?.tip.rows[1].tone === "bad" && late.tip.rows[1].text === "Weekly limit 90% · on pace · resets in 4d 12h",
+    `late card row: ${JSON.stringify(late?.tip.rows[1])}`,
+  );
+  // A green ring above a green bar needs no note.
+  const calm = trayRing(tool("codex", "Codex", [limit("Weekly limit", 30, 3)]), noon);
+  assert(calm?.tip.rows[1].text === "Weekly limit 30% · resets in 4d 12h", `calm row: ${calm?.tip.rows[1].text}`);
+  // Under pace and past half: green (the old fill rule made it amber).
+  assert(toneAt(30) === "good", `30% on day 3: ${toneAt(30)}`);
+  const half = trayRing(tool("claude", "Claude", [limit("Weekly", 64, 4.9)]), noon);
+  assert(half?.tone === "good", `64% at 63% of the week: ${JSON.stringify(half)}`);
+  // A 5-hour window paces too: 80% used one hour in is red.
+  const five = trayRing(
+    tool("opencode", "OpenCode", [{ ...limit("5-hour", 80, 0), resetsAt: noon + 4 * 3600, windowSecs: 5 * 3600 }]),
+    noon,
+  );
+  assert(five?.tone === "bad" && !five.alert, `fast 5-hour: ${JSON.stringify(five)}`);
 }
 
-// Above the even pace now (noon of day 3: 36%) but under today's budget (43%): amber below 50%, no badge.
+// Slightly above the even pace now (noon of day 3: 36%) is still on pace: green, said as on budget.
 {
   const r = trayRing(tool("agy", "Antigravity", [limit("Gemini weekly", 40, 3)]), noon);
-  assert(r?.tone === "warn" && !r.alert, `above pace: ${JSON.stringify(r)}`);
+  assert(r?.tone === "good" && !r.alert, `near pace: ${JSON.stringify(r)}`);
+  assert(r?.summary === "on budget (Gemini weekly 40%, today's budget 43%)", `near pace summary: ${r?.summary}`);
+  assert(r?.tip.text.startsWith("✅ Tokai: Antigravity\n🟢 On budget"), `near pace text: ${r?.tip.text}`);
+  // Past today's budget (43%) but within 10 points of the even pace (36%): still green, and the words
+  // say so. A green ring never says "over today's budget".
+  const past = trayRing(tool("codex", "Codex", [limit("Weekly limit", 45, 3)]), noon);
+  assert(past?.tone === "good", `45% on day 3 is green: ${JSON.stringify(past)}`);
   assert(
-    r?.summary === "above pace (Gemini weekly 40%, pace now 36%, today's budget 43%)",
-    `above pace summary: ${r?.summary}`,
+    past?.summary === "on pace (Weekly limit 45%, pace now 36%, today's budget 43%)",
+    `green past budget summary: ${past?.summary}`,
   );
-  assert(r?.tip.rows[0].tone === "warn", `above pace card row: ${JSON.stringify(r?.tip.rows[0])}`);
-  assert(r?.tip.text.startsWith("⚠️ Tokai: Antigravity\n🟡 Above pace"), `above pace text: ${r?.tip.text}`);
+  assert(past?.tip.text.startsWith("✅ Tokai: Codex\n🟢 On pace"), `green past budget text: ${past?.tip.text}`);
 }
 
 // Over today's budget: amber and said in words. The tool still works, so no badge.
 {
-  const r = trayRing(tool("codex", "Codex", [limit("Weekly limit", 60, 3)]), noon);
+  const r = trayRing(tool("codex", "Codex", [limit("Weekly limit", 50, 3)]), noon);
   assert(r?.tone === "warn" && !r.alert, `over budget: ${JSON.stringify(r)}`);
-  assert(r?.summary === "over today's budget (Weekly limit 60%, today's budget 43%)", `over summary: ${r?.summary}`);
-  // Ahead of pace at 30% on day 1 (budget 14%): amber, where the level alone would be green.
+  assert(r?.summary === "over today's budget (Weekly limit 50%, today's budget 43%)", `over summary: ${r?.summary}`);
+  // 30% at noon of day 1 (pace 7%): over four times the even pace, amber, where the level alone would be
+  // green. Red waits until the limit is half used: early in a window any use is twice the tiny even share.
   const early = trayRing(tool("codex", "Codex", [limit("Weekly limit", 30, 1)]), noon);
-  assert(early?.tone === "warn" && !early.alert, `early and ahead: ${JSON.stringify(early)}`);
+  assert(early?.tone === "warn" && !early.alert, `early and fast: ${JSON.stringify(early)}`);
+  const earlyHalf = trayRing(tool("codex", "Codex", [limit("Weekly limit", 50, 1)]), noon);
+  assert(earlyHalf?.tone === "bad" && !earlyHalf.alert, `early, fast and half used: ${JSON.stringify(earlyHalf)}`);
+  // Six hours after a weekly reset (pace 4%): 15% is amber, not red.
+  const fresh = { ...limit("Weekly limit", 15, 0), resetsAt: noon + WEEK - 6 * 3600 };
+  assert(trayRing(tool("codex", "Codex", [fresh]), noon)?.tone === "warn", "15% six hours in is amber");
+  const ahead = trayRing(tool("agy", "Antigravity", [limit("Gemini weekly", 50, 3)]), noon);
+  assert(ahead?.tip.text.startsWith("⚠️ Tokai: Antigravity\n🟡 Over today's budget"), `ahead text: ${ahead?.tip.text}`);
 }
 
 // A spent whole-tool limit blocks the tool: red, the badge, and when it comes back.
