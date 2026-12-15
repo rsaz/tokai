@@ -25,6 +25,7 @@ import {
   storeLayout,
 } from "../../lib/layout";
 import "../../styles/attention.css";
+import "../../styles/speed.css";
 import { legendSources, sourceShares } from "../../lib/presentSources";
 import { TOOL_NAMES } from "../../lib/sessions";
 import type { Appearance } from "../../lib/theme";

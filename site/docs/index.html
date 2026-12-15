@@ -81,6 +81,7 @@
               <li><a href="#usage">Usage</a></li>
               <li><a href="#live">Live</a></li>
               <li><a href="#models">Models</a></li>
+              <li><a href="#token-speed">Token speed</a></li>
               <li><a href="#limits">Limits</a></li>
             </ol>
           </li>
@@ -130,6 +131,7 @@
             <li><a href="#quota">Will this week's limit run out?</a></li>
             <li><a href="#sources">Why doesn't a tool show up?</a></li>
             <li><a href="#checkup">Which settings waste tokens?</a></li>
+            <li><a href="#token-speed">Which model is fastest for me?</a></li>
             <li><a href="#notifications">Can it alert me, also on my phone?</a></li>
             <li><a href="#mcp">Can my agent ask Tokai?</a></li>
             <li><a href="#linux-desktops">The panel opens in the wrong place on Linux</a></li>
@@ -307,7 +309,7 @@
               <div><dt>Session</dt><dd>The name the tool gave it (or your first prompt), the tool, its project folder, and any flags.</dd></div>
               <div><dt>Model</dt><dd>The model of its last turn.</dd></div>
               <div><dt>Burn share</dt><dd>Its part of the last hour's tokens across the sessions listed.</dd></div>
-              <div><dt>Context</dt><dd>Input and cache tokens the last turn read: the size of what every turn re-reads.</dd></div>
+              <div><dt>Context · speed</dt><dd>Input and cache tokens the last turn read (the size of what every turn re-reads), then the <a href="#token-speed">speed</a> of its newest timed turn, such as <strong>206K · 48 t/s</strong>. Hover it for the last turn, the recent average and the tokens per minute of the last 5 minutes. The speed fades after 2 minutes with no new turn; Cursor and Antigravity show a dash.</dd></div>
               <div><dt>Age, Idle</dt><dd>Since its first and its last turn.</dd></div>
             </dl>
             <p><strong>Flags</strong> mark sessions that waste tokens. Click one to copy a prompt that tells an agent how to fix it.</p>
@@ -338,10 +340,51 @@
 
           <section id="models" aria-labelledby="models-title">
             <h3 id="models-title">Models<a class="anchor" href="#models" aria-label="Link to this section">#</a></h3>
-            <p>Every model you used in the range, one row per tool and model: requests, input, output, cache writes, cache reads, tokens and share of the total, biggest first.</p>
+            <p>Every model you used in the range, one row per tool and model: requests, input, output, cache writes, cache reads, <strong>Avg tok/s</strong> (see <a href="#token-speed">Token speed</a>), tokens and share of the total, biggest first.</p>
             <figure class="shot">
               <img src="../img/models.png" width="1120" height="560" alt="Analytics, Models view: every model's requests, input, output, cache writes and cache reads" loading="lazy">
             </figure>
+          </section>
+
+          <section id="token-speed" aria-labelledby="token-speed-title">
+            <h3 id="token-speed-title">Token speed<a class="anchor" href="#token-speed" aria-label="Link to this section">#</a></h3>
+            <p>How fast your models write, measured on your own work. It is part of <strong>tokenmaxxing</strong>, getting the most out of every token and every limit: it shows which model gives you output fastest, and when a session slows down because its context has grown (time to start a fresh one).</p>
+            <p><strong>tok/s</strong> is a turn's output tokens over the time from the prompt or tool result it answers to the end of the reply. A tool's own run time is never in it. It is <strong>end to end</strong>: the wait for the first token is included, so it is the speed you actually get, lower than a model's raw decoding speed.</p>
+            <figure class="diagram">
+              <svg viewBox="0 0 760 200" role="img" aria-label="A turn runs from the prompt or tool result to the model's last output. Codex writes its token count after the tool has run, so the token count closes the turn but never times it.">
+                <defs><marker id="ts-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--color-accent)"/></marker></defs>
+                <g font-size="13" fill="currentColor" font-family="var(--font-body)">
+                  <text x="0" y="62" font-weight="600">Claude Code</text>
+                  <line x1="120" y1="58" x2="750" y2="58" stroke="var(--color-rule)"/>
+                  <circle cx="140" cy="58" r="6" fill="var(--color-ink-2)"/><text x="140" y="86" text-anchor="middle" font-size="11">prompt</text>
+                  <rect x="300" y="50" width="10" height="16" rx="3" fill="var(--color-accent)"/><rect x="360" y="50" width="10" height="16" rx="3" fill="var(--color-accent)"/><rect x="420" y="50" width="10" height="16" rx="3" fill="var(--color-accent)"/>
+                  <text x="365" y="86" text-anchor="middle" font-size="11">one reply, three lines</text>
+                  <rect x="430" y="55" width="170" height="6" rx="3" fill="var(--color-rule)"/><text x="515" y="44" text-anchor="middle" font-size="11" fill="var(--color-muted)">tool runs</text>
+                  <circle cx="610" cy="58" r="6" fill="var(--color-ink-2)"/><text x="610" y="86" text-anchor="middle" font-size="11">tool result</text>
+                  <line x1="146" y1="24" x2="424" y2="24" stroke="var(--color-accent)" stroke-width="2" marker-start="url(#ts-arrow)" marker-end="url(#ts-arrow)"/>
+                  <text x="285" y="16" text-anchor="middle" font-size="12" fill="var(--color-accent)">turn</text>
+                  <text x="0" y="162" font-weight="600">Codex</text>
+                  <line x1="120" y1="158" x2="750" y2="158" stroke="var(--color-rule)"/>
+                  <circle cx="140" cy="158" r="6" fill="var(--color-ink-2)"/><text x="140" y="186" text-anchor="middle" font-size="11">prompt</text>
+                  <rect x="320" y="150" width="10" height="16" rx="3" fill="var(--color-accent)"/><rect x="420" y="150" width="10" height="16" rx="3" fill="var(--color-accent)"/>
+                  <text x="375" y="186" text-anchor="middle" font-size="11">reasoning, tool call</text>
+                  <rect x="430" y="155" width="170" height="6" rx="3" fill="var(--color-rule)"/><text x="515" y="144" text-anchor="middle" font-size="11" fill="var(--color-muted)">tool runs</text>
+                  <circle cx="610" cy="158" r="6" fill="var(--color-ink-2)"/><text x="610" y="186" text-anchor="middle" font-size="11">tool output</text>
+                  <rect x="660" y="148" width="12" height="20" rx="3" fill="var(--color-error)"/><text x="680" y="140" text-anchor="middle" font-size="11" fill="var(--color-error)">token_count</text>
+                  <line x1="146" y1="124" x2="424" y2="124" stroke="var(--color-accent)" stroke-width="2" marker-start="url(#ts-arrow)" marker-end="url(#ts-arrow)"/>
+                  <text x="285" y="116" text-anchor="middle" font-size="12" fill="var(--color-accent)">turn</text>
+                </g>
+              </svg>
+              <figcaption>A turn ends at the model's last output. Codex writes its token count only after the tool has run, so it closes the turn but never times it.</figcaption>
+            </figure>
+            <ul>
+              <li><strong>Where it shows:</strong> <a href="#active-agents">Active agents</a> in Live (the newest turn of each session) and the <strong>Avg tok/s</strong> column in <a href="#models">Models</a> (each model over the range).</li>
+              <li><strong>Which tools:</strong> Claude Code, Codex and OpenCode, whose records say when a reply started and ended. Cursor and Antigravity show a dash, never an estimate.</li>
+              <li><strong>Noise left out:</strong> turns under 20 output tokens or of at most 0.1 s, such as tool acknowledgements. Their tokens still count everywhere else.</li>
+              <li><strong>Averages weight by time:</strong> all output over all time, so a burst of short replies cannot pull a model's figure up.</li>
+              <li><strong>Reading it:</strong> a drop in one session usually means a larger context or longer reasoning; a drop in every session at once is the provider.</li>
+            </ul>
+            <p>Every rule, with diagrams of the reader: <a href="https://github.com/rsaz/tokai/blob/main/docs/token-speed.md">docs/token-speed.md</a>.</p>
           </section>
 
           <section id="limits" aria-labelledby="limits-title">

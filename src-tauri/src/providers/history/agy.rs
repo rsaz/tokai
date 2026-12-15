@@ -340,6 +340,7 @@ fn active_in(path: &Path, now: i64) -> rusqlite::Result<Option<ActiveSession>> {
         last_at,
         hour_tokens,
         context_tokens,
+        speed: Default::default(),
         leaks: Default::default(),
         agents: Default::default(),
     }))

@@ -18,6 +18,7 @@ use serde::Deserialize;
 use super::sessions::{
     project_name, short_title, ActiveSession, ACTIVE_SECS, HOUR_SECS, MAX_SESSIONS,
 };
+use super::speed::{self, Speed, Turn, BURN_SECS};
 use super::{add_to, HourBucket, SourceRead, Tokens};
 
 #[derive(Deserialize)]
@@ -34,6 +35,8 @@ struct Message {
 #[derive(Deserialize)]
 struct Time {
     created: Option<f64>,
+    /// When the reply was finished: the message row times its own turn.
+    completed: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -93,9 +96,12 @@ fn read_db(path: &Path, since: i64) -> rusqlite::Result<(Vec<HourBucket>, u64)> 
             ValueRef::Text(b) | ValueRef::Blob(b) => b,
             _ => continue,
         };
-        if let Some((at, model, tokens)) = parse(raw, created) {
+        if let Some((at, model, tokens, turn)) = parse(raw, created) {
             if at >= since {
                 add_to(&mut totals, "opencode", &model, at, &tokens);
+                if let Some(t) = turn {
+                    speed::add_timed(&mut totals, "opencode", &model, at, (t.output, t.ms));
+                }
                 replies += 1;
             }
         }
@@ -154,6 +160,7 @@ fn active_in(
 
         let hour_start = now - HOUR_SECS;
         let mut hour_tokens = 0;
+        let (mut turns, mut burn) = (Vec::new(), 0);
         // (time, model, context) of the newest reply.
         let mut newest: Option<(i64, String, u64)> = None;
         let mut replies = hour.query((&id, hour_start * 1000))?;
@@ -162,10 +169,14 @@ fn active_in(
             let (ValueRef::Text(raw) | ValueRef::Blob(raw)) = reply.get_ref(1)? else {
                 continue;
             };
-            let Some((at, model, t)) = parse(raw, created) else {
+            let Some((at, model, t, turn)) = parse(raw, created) else {
                 continue;
             };
             hour_tokens += t.input + t.output + t.cache_write;
+            turns.extend(turn);
+            if at >= now - BURN_SECS {
+                burn += t.input + t.output + t.cache_write;
+            }
             if newest.as_ref().is_none_or(|n| at >= n.0) {
                 newest = Some((at, model, t.input + t.cache_read + t.cache_write));
             }
@@ -188,6 +199,7 @@ fn active_in(
             last_at,
             hour_tokens,
             context_tokens,
+            speed: Speed::of(&turns, burn),
             leaks: Default::default(),
             agents: Default::default(),
         });
@@ -218,8 +230,8 @@ fn first_prompt(parts: &mut rusqlite::Statement, session_id: &str) -> String {
     found.map_or_else(|| "Untitled session".into(), |t| short_title(&t))
 }
 
-/// (unix seconds, "provider/model", tokens) for one assistant message with usage.
-fn parse(raw: &[u8], created_ms: i64) -> Option<(i64, String, Tokens)> {
+/// (unix seconds, "provider/model", tokens, timed turn) for one assistant message with usage.
+fn parse(raw: &[u8], created_ms: i64) -> Option<(i64, String, Tokens, Option<Turn>)> {
     let message: Message = serde_json::from_slice(raw).ok()?;
     if message.role.as_deref() != Some("assistant") {
         return None;
@@ -238,10 +250,13 @@ fn parse(raw: &[u8], created_ms: i64) -> Option<(i64, String, Tokens)> {
     if tokens.input + tokens.output + tokens.cache_read + tokens.cache_write == 0 {
         return None;
     }
-    let at_ms = message
-        .time
+    let time = message.time.as_ref();
+    let at_ms = time
         .and_then(|t| t.created)
         .map_or(created_ms, |ms| ms as i64);
+    let turn = time
+        .and_then(|t| t.completed)
+        .and_then(|end| Turn::new(at_ms, end as i64, tokens.output));
     let model = match (
         message.provider_id.filter(|p| !p.is_empty()),
         message.model_id.filter(|m| !m.is_empty()),
@@ -250,12 +265,22 @@ fn parse(raw: &[u8], created_ms: i64) -> Option<(i64, String, Tokens)> {
         (None, Some(model)) => model,
         _ => "unknown".into(),
     };
-    Some((at_ms / 1000, model, tokens))
+    Some((at_ms / 1000, model, tokens, turn))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_finished_reply_times_its_own_turn() {
+        let done = br#"{"role":"assistant","modelID":"m","tokens":{"input":10,"output":900,"reasoning":100},"time":{"created":1796186520000,"completed":1796186540000}}"#;
+        let (_, _, tokens, turn) = parse(done, 0).unwrap();
+        assert_eq!(tokens.output, 1000, "reasoning is OpenCode output too");
+        assert_eq!(turn.map(|t| (t.output, t.ms)), Some((1000, 20_000)));
+        let writing = br#"{"role":"assistant","modelID":"m","tokens":{"output":900},"time":{"created":1796186520000}}"#;
+        assert_eq!(parse(writing, 0).unwrap().3, None);
+    }
 
     #[test]
     fn counts_each_assistant_message_once_and_ignores_the_rest() {

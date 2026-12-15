@@ -43,6 +43,9 @@ export type HourBucket = {
   cacheWrite: number;
   requests: number;
   cents: number;
+  /** Output tokens of timed turns and their time in ms (Claude Code, Codex, OpenCode): their ratio is tokens per second. */
+  timedOutput?: number;
+  timedMs?: number;
 };
 
 /** A session with activity in the last half hour, read from the tail of its transcript. */
@@ -61,6 +64,16 @@ export type ActiveSession = {
   hourTokens: number;
   /** Input and cache tokens of the last turn: how full the context is. */
   contextTokens: number;
+  /** Speed of the newest timed turn (`speed.rs`): output tokens per second, end to end. Absent where no turn is timed. */
+  lastTurnTokS?: number;
+  lastTurnOutput?: number;
+  lastTurnMs?: number;
+  /** When that turn ended, unix seconds. */
+  lastTurnAt?: number;
+  /** All timed output over all timed time, in the part of the log read. */
+  recentTokS?: number;
+  /** Fresh tokens per minute over the last 5 minutes. */
+  burnPerMin?: number;
   /** Leak counts over the recent part of the transcript (OpenCode and Antigravity report 0). */
   reads: number;
   wakeups: number;

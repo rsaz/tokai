@@ -51,6 +51,8 @@ src-tauri/src/providers/
     sqlite.rs          #   read-only opens that create no -wal/-shm files
     tail.rs            #   bounded reads of big logs: window, tail, lines, last event time
     leaks.rs           #   per-session leak counts (caller reads, wakeups, turns, prompts) from the same tail read
+    session_codex.rs   #   get_active_sessions' Codex row: head/tail read of a Codex session log
+    speed.rs           #   token speed (#101, docs/token-speed.md): turns from prompt/tool result to the reply's last output (Claude by reply id, Codex closed by token_count but never timed to it, OpenCode time.created->completed); < 20 tokens or <= 0.1 s left out; Live fields on ActiveSession, timedOutput/timedMs on HourBucket
     agents.rs          #   subagents of active sessions: Claude <session>/subagents, Codex parent_thread_id
     stats.rs           #   per-session stats on each history file cursor: active slots (agent peaks) and lifetime leak counts (Checkup ranking)
 ```
@@ -92,6 +94,7 @@ Codex account types and sources live in [`docs/codex-accounts.md`](docs/codex-ac
 - Reads follow the user's interval, plus one read 5 s after the soonest limit reset (`createRefreshSchedule` in `src/lib/resetTimers.ts`; reset reads at least 30 s apart). Between reads the panel and Analytics work "resets in" out from `resetsAt` (`liveSnapshot` in `src/lib/liveResets.ts`, Rust's countdown format), redrawing only when the text changes; the tray follows reads only, so ring menus are not rebuilt every minute. "Limit reached" adds the clock time the tool is back (`src/lib/resetClock.ts`), never an invented one
 - Even pace is one rule (`limitPace`, `src/lib/limitPace.ts`) for the panel's bars and Analytics → Limits. Analytics' sidebar and legends list the tools the user has (`presentSources`: set up, or with measured tokens); the others sit muted at the bottom of the sidebar and open Sources
 - The Live quota chart draws one chart per reset schedule when one tool's limits reset on different ones (`bySchedule` in `liveShared.ts`; Cursor's monthly pools together, Grok Bot weekly alone). Limits Tokai only sees as a percentage (Cursor's pools) get no "used" curve: their tokens cannot be split per pool, so a line would be invented (#70)
+- Token speed is end to end (the wait for the first token included) and only where a tool's records time a reply: Claude Code, Codex, OpenCode. Others show a dash, never an estimate. Averages are summed output over summed time, never a mean of rates; Codex reasoning is already inside its output tokens, so it is never added again (`speed.rs`, `src/lib/tokenSpeed.ts`)
 - Token history is read from the tools' own records, never stored by Tokai as its own history. Logs are large (gigabytes): readers resume from a per-file offset kept in `~/.cache/tokai/history-*.json` and read only appended lines
 - A provider that is not installed or not signed in returns `ProviderError::Missing` with a setup step the user can follow ("Install Codex, then run codex login."). Any other error means it is set up but failing. The UI keys off that difference (`ProviderStatus`)
 

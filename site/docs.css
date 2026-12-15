@@ -175,6 +175,26 @@
   font-size: var(--text-sm);
 }
 
+.diagram {
+  margin: var(--space-lg) 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-card);
+  box-shadow: 0 0 0 var(--rule-hair) var(--color-rule);
+  overflow-x: auto;
+}
+.diagram svg {
+  display: block;
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+  color: var(--color-ink);
+}
+.diagram figcaption {
+  margin-top: var(--space-xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
 /* ---------- Tables ---------- */
 
 .table-wrap {

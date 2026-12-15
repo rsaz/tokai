@@ -247,7 +247,8 @@ function dayColumns(buckets: HourBucket[], days: number, now: Date): Column[] {
   return cols;
 }
 
-export type ModelRow = Totals & { source: ProviderSource; model: string };
+/** A model's totals, plus its timed output and time (`tokenSpeed.ts`). */
+export type ModelRow = Totals & { source: ProviderSource; model: string; timedOutput: number; timedMs: number };
 
 export function byModel(buckets: HourBucket[]): ModelRow[] {
   const rows = new Map<string, ModelRow>();
@@ -255,7 +256,7 @@ export function byModel(buckets: HourBucket[]): ModelRow[] {
     const key = `${b.source}\u0000${b.model}`;
     let row = rows.get(key);
     if (!row) {
-      row = { source: b.source, model: b.model, ...sum([]) };
+      row = { source: b.source, model: b.model, ...sum([]), timedOutput: 0, timedMs: 0 };
       rows.set(key, row);
     }
     const t = sum([b]);
@@ -266,6 +267,8 @@ export function byModel(buckets: HourBucket[]): ModelRow[] {
     row.cacheWrite += t.cacheWrite;
     row.requests += t.requests;
     row.cents += t.cents;
+    row.timedOutput += b.timedOutput ?? 0;
+    row.timedMs += b.timedMs ?? 0;
   }
   return [...rows.values()].sort((a, b) => b.tokens - a.tokens || b.requests - a.requests);
 }

@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use super::leaks::{CodexScan, CODEX_NEEDLES};
 use super::sessions::{project_name, short_title, MAX_LINE};
+use super::speed::{self, CodexClock};
 use super::stats::FileStats;
 use super::tail::{has, lines};
 use super::{
@@ -52,6 +53,9 @@ pub(super) struct Running {
 pub(super) struct FileState {
     pub(super) model: Option<String>,
     pub(super) last: Option<Running>,
+    /// The turn being timed (`speed.rs`).
+    #[serde(default)]
+    pub(super) clock: CodexClock,
 }
 
 /// The folder the Codex collector reads: `CODEX_HOME`, Omarchy's active
@@ -189,8 +193,14 @@ fn scan(dir: &std::path::Path, index: &mut Index, since: i64) -> (Vec<HourBucket
         let mut leaks = CodexScan::default();
         let mut needles: Vec<&[u8]> = vec![b"turn_context", b"\"session_meta\""];
         needles.extend(CODEX_NEEDLES);
+        let base = needles.clone();
+        needles.extend(speed::CODEX_NEEDLES);
         let _ = read_new_lines(path, &mut entry.cursor, &needles, |raw| {
-            if raw.len() > MAX_LINE {
+            if let Some(event) = speed::codex_event(raw) {
+                state.clock.event(event);
+            }
+            // Tool output, reasoning and messages only time turns.
+            if raw.len() > MAX_LINE || !base.iter().any(|n| has(raw, n)) {
                 return;
             }
             let Ok(line) = serde_json::from_slice::<Value>(raw) else {
@@ -202,8 +212,12 @@ fn scan(dir: &std::path::Path, index: &mut Index, since: i64) -> (Vec<HourBucket
                 stats.project = project_name(cwd);
             }
             if let Some((at, model, tokens)) = step(&line, &mut state) {
+                let turn = state.clock.count(tokens.output);
                 if at >= since {
                     add_to(&mut added, "codex", &model, at, &tokens);
+                    if let Some(t) = turn {
+                        speed::add_timed(&mut added, "codex", &model, at, (t.output, t.ms));
+                    }
                     let context = line.pointer("/payload/info/last_token_usage/input_tokens");
                     stats.turn(at, &tokens, context.and_then(Value::as_u64).unwrap_or(0));
                 }
@@ -243,6 +257,13 @@ fn scan(dir: &std::path::Path, index: &mut Index, since: i64) -> (Vec<HourBucket
             cents: b.cents,
         };
         add_to(&mut totals, "codex", &b.model, b.hour, &tokens);
+        speed::add_timed(
+            &mut totals,
+            "codex",
+            &b.model,
+            b.hour,
+            (b.timed_output, b.timed_ms),
+        );
     }
     (totals.into_values().collect(), files.len())
 }
@@ -400,6 +421,47 @@ mod tests {
             (stats.leaks.reads, stats.leaks.turns, stats.project.as_str()),
             (0, 1, "")
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_turn_is_timed_to_the_last_model_item_across_two_reads() {
+        let dir = std::env::temp_dir().join(format!("tokai-h03-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("rollout.jsonl");
+        let since = parse_iso_to_unix("2026-12-01T00:00:00Z").unwrap();
+        let mut index = Index::default();
+        let at = |t: &str| format!("2026-12-07T07:{t}Z");
+        let item = |t: &str, kind: &str| json!({"timestamp": at(t), "type": "response_item", "payload": {"type": kind}});
+        let total = |t: &str, input: u64, output: u64| {
+            json!({"timestamp": at(t), "type": "event_msg",
+            "payload": {"type": "token_count", "info": {"total_token_usage": {"input_tokens": input, "output_tokens": output}}}})
+        };
+        let first = [
+            json!({"timestamp": at("00:00.000"), "type": "event_msg", "payload": {"type": "user_message", "message": "go"}}),
+            item("00:02.000", "reasoning"),
+            item("00:08.000", "function_call"),
+            // The tool runs for 16 minutes; its token count comes after it.
+            item("16:30.000", "function_call_output"),
+            total("16:30.100", 1000, 400),
+        ];
+        let first: String = first.iter().map(|l| format!("{l}\n")).collect();
+        std::fs::write(&file, &first).unwrap();
+        scan(&dir, &mut index, since);
+        let answer = json!({"timestamp": at("16:40.000"), "type": "response_item",
+            "payload": {"type": "message", "role": "assistant", "content": []}});
+        std::fs::write(
+            &file,
+            format!("{first}{answer}\n{}\n", total("16:40.050", 1500, 650)),
+        )
+        .unwrap();
+        let (buckets, _) = scan(&dir, &mut index, since);
+        let timed = buckets
+            .iter()
+            .fold((0, 0), |(o, m), b| (o + b.timed_output, m + b.timed_ms));
+        // 400 tokens in 8 s, then 250 in 10 s (from the tool output to the answer).
+        assert_eq!(timed, (650, 18_000));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

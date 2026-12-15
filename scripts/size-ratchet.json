@@ -9,7 +9,7 @@
     "src-tauri/src/providers/codex/map.rs": 577,
     "src-tauri/src/providers/codex/mod.rs": 447,
     "src-tauri/src/providers/cursor/map.rs": 683,
-    "src-tauri/src/providers/history/sessions.rs": 422,
+    "src-tauri/src/providers/history/sessions.rs": 364,
     "src-tauri/src/providers/mod.rs": 409
   },
   "hex": {

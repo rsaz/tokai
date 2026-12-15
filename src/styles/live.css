@@ -127,7 +127,7 @@
 
 .agents__row {
   display: grid;
-  grid-template-columns: minmax(0, 2.4fr) minmax(70px, 0.9fr) minmax(110px, 1fr) 64px 52px 52px;
+  grid-template-columns: minmax(0, 2.4fr) minmax(70px, 0.9fr) minmax(100px, 1fr) 104px 52px 52px;
   align-items: center;
   gap: 12px;
   padding: 9px 2px;

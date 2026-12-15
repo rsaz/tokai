@@ -22,6 +22,8 @@ mod leaks;
 mod opencode;
 mod pi;
 mod proto;
+mod session_codex;
+mod speed;
 pub(crate) mod sqlite;
 mod stats;
 mod tail;
@@ -65,6 +67,12 @@ pub(crate) struct HourBucket {
     /// Billed on-demand spend in cents (Cursor). Zero elsewhere.
     #[serde(default)]
     pub cents: f64,
+    /// Output tokens of timed turns (`speed.rs`) and their time in ms: their
+    /// ratio is the model's tokens per second. Zero where no turn is timed.
+    #[serde(default)]
+    pub timed_output: u64,
+    #[serde(default)]
+    pub timed_ms: u64,
 }
 
 impl HourBucket {
