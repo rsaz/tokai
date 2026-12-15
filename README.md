@@ -153,7 +153,7 @@ Off until you turn them on in **Settings → Notifications**. Then your desktop'
 To get the same alerts on your phone, switch on **ntfy** (a topic in the free ntfy app, or your own server) or **Telegram** (your own bot from @BotFather) under *On your phone*. A send that fails is tried again on the next refreshes, three times in all. The settings file that holds the bot token is readable only by you (mode 0600).
 
 <p align="center">
-  <img src="docs/screenshots/settings.png" alt="Settings: notifications, each alert with its own switch" width="560">
+  <img src="docs/screenshots/settings.png" alt="Settings: the search field and section links, Essentials first, then notifications" width="560">
 </p>
 
 ### Ask Tokai from an agent (MCP or JSON)
