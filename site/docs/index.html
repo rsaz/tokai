@@ -98,7 +98,7 @@
             <ol>
               <li><a href="#settings-appearance">Appearance and refresh</a></li>
               <li><a href="#layout">Layout</a></li>
-              <li><a href="#settings-tray">Tray and startup</a></li>
+              <li><a href="#settings-tray">Tray rings</a></li>
               <li><a href="#notifications">Notifications</a></li>
               <li><a href="#phone">On your phone</a></li>
             </ol>
@@ -156,10 +156,10 @@
             <ul>
               <li><strong>With a tray</strong> (Windows, the macOS menu bar, KDE, XFCE, Cinnamon, Ubuntu, or GNOME with the AppIndicator extension), Tokai lives there. Clicking away or the panel's <strong>X</strong> hides it; the tray menu has <strong>Show Tokai</strong>, <strong>Refresh now</strong>, <strong>Open Analytics…</strong>, <strong>Start at login</strong> and <strong>Quit Tokai</strong>. On Windows and macOS a click on the icon also shows or hides the panel; on Linux the icon only opens the menu.</li>
               <li>The tray tooltip (Windows and macOS) has a line per tool with the same limit as its ring in the panel, when it resets and what kind of reset that is, such as “Claude 42% · resets in 3d 4h (weekly)” or “Codex 3% · resets in 3h 30m (5-hour)”. Any other limit at 80% or more, such as a side pool, is named in parentheses: “Cursor 4% (Grok Bot weekly 94%)”. Windows keeps tooltips short, so with many tools the kinds of reset go first, then the reset times, then the side limits' names (a count such as “(+2 ≥80%)” stays); every tool keeps its figure. A dot appears on the icon when any limit passes 80% (not on macOS). Linux trays show no tooltips, so on Linux the figures are the first, greyed-out entry of the tray menu, with every side limit named.</li>
-              <li><strong>A ring per tool</strong> (off until you turn it on in <strong>Settings → Tray and startup</strong>): each tool you have gets its own tray icon in place of the Tokai icon, with one switch per tool to leave any out. The ring is the tool's weekly limit (monthly on Cursor) colored by how fast it burns: green on an even pace, yellow more than 10 points ahead of it, red at twice the even pace once half is used. The limit's bar in the panel shows how full it is instead, so late in a week a ring on pace can stay green while its bar is red; the ring's card says “on pace”. A white notch marks where an even pace would be by the end of today. A red <strong>!</strong> appears only while the tool cannot be used, because its main limit or a whole-tool limit (session, 5-hour, weekly) is spent; a full side pool never raises it. On Windows and macOS, rest the pointer on a ring for a card with the tool's status and a row per limit. On Linux, where trays report no hover, the same lines are the first entries of the ring's menu. Every ring's menu has the same actions as the Tokai icon's.</li>
+              <li><strong>A ring per tool</strong> (off until you turn it on in <strong>Settings → Tray rings</strong>): each tool you have gets its own tray icon in place of the Tokai icon, with one switch per tool to leave any out. The ring is the tool's weekly limit (monthly on Cursor) colored by how fast it burns: green on an even pace, yellow more than 10 points ahead of it, red at twice the even pace once half is used. The limit's bar in the panel shows how full it is instead, so late in a week a ring on pace can stay green while its bar is red; the ring's card says “on pace”. A white notch marks where an even pace would be by the end of today. A red <strong>!</strong> appears only while the tool cannot be used, because its main limit or a whole-tool limit (session, 5-hour, weekly) is spent; a full side pool never raises it. On Windows and macOS, rest the pointer on a ring for a card with the tool's status and a row per limit. On Linux, where trays report no hover, the same lines are the first entries of the ring's menu. Every ring's menu has the same actions as the Tokai icon's.</li>
               <li><strong>Without a tray</strong> (plain GNOME), clicking away minimizes the panel and the <strong>X</strong> quits Tokai.</li>
               <li><strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd></strong> shows or hides the panel where the desktop lets apps register shortcuts. On Wayland it is not registered: add a custom shortcut in your desktop's settings that runs <code>tokai --toggle</code>.</li>
-              <li><strong>Start at login</strong> is in <strong>Settings → Tray and startup</strong> and a checkbox in the tray menu; both stay in step. With a tray, Tokai then starts quietly there; without one, it opens the panel.</li>
+              <li><strong>Start at login</strong> is in <strong>Settings → Essentials</strong> and a checkbox in the tray menu; both stay in step. With a tray, Tokai then starts quietly there; without one, it opens the panel.</li>
               <li>Rather not have the icon? Turn off <strong>Show Tokai in the tray</strong> (<strong>menu bar</strong> on macOS) in <strong>Settings → Tray and startup</strong>. Tokai then acts as on a desktop with no tray: clicking away minimizes the panel, the <strong>X</strong> quits, the shortcut still opens it, and on macOS the Dock icon comes back. Turn it on again any time, no restart needed.</li>
             </ul>
           </section>
@@ -472,38 +472,42 @@
         <!-- ================================================================ -->
         <section id="settings" aria-labelledby="settings-title">
           <h2 id="settings-title">Settings and alerts<a class="anchor" href="#settings" aria-label="Link to this section">#</a></h2>
-          <p>Saved on your computer; changes apply right away.</p>
+          <p>Saved on your computer; changes apply right away. The search field at the top (<kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>⌘</kbd>+<kbd>F</kbd> on macOS, or <kbd>/</kbd>) finds any setting by its name, its description or a word you might use for it (“autostart”, “transparency”), and a link per section jumps to it. The sections come most-used first: Essentials, Notifications, Appearance, Tray rings, Layout, Console spend, Updates and Your data.</p>
           <figure class="shot">
             <img src="../img/settings.png" width="1120" height="1060" alt="Settings: refresh and notifications, each alert with its own switch" loading="lazy">
           </figure>
 
-          <h3 id="settings-appearance">Appearance and refresh</h3>
+          <h3 id="settings-essentials">Essentials</h3>
+          <ul>
+            <li><strong>Start at login</strong>, the same switch as in the tray menu.</li>
+            <li><strong>Show Tokai in the tray</strong> (menu bar on macOS), on by default. Off, Tokai acts as on a desktop with no tray.</li>
+            <li><strong>Read usage every</strong> 1 to 30 minutes, the same as the panel's selector. Tokai also reads right after a limit resets, whatever you pick.</li>
+            <li><strong>Open on:</strong> the view Tokai shows when it starts: any panel tab (All, Claude, Codex, Cursor, OpenCode, Antigravity) or any Analytics view (Usage, Live, Models, Limits, Checkup, Sources, Settings). All is the default. A pinned tool you do not have falls back to All; a login start stays hidden in the tray.</li>
+          </ul>
+
+          <h3 id="settings-appearance">Appearance</h3>
           <ul>
             <li><strong>Theme:</strong> Tokyo Night (default), Dracula, Catppuccin Mocha, Nord, One Dark, Gruvbox Dark, Rosé Pine, Solarized Dark, GitHub Dark or Editorial. On Omarchy, an <strong>Omarchy</strong> tile comes first and follows your Omarchy theme (see <a href="#linux-desktops">Linux desktops</a>).</li>
             <li><strong>Translucent window</strong> with an <strong>Opacity</strong> slider (40–100%). On Linux the whole window fades, text included; on macOS and Windows only the backgrounds.</li>
             <li><strong>Keep text readable</strong> (on by default) raises the opacity just enough that text keeps its contrast. On a Linux X11 session it follows the brightness of the desktop around the panel (only two brightness levels are kept; nothing is stored or sent). On Wayland, macOS and Windows Tokai cannot see behind its window, so it uses a minimum that reads on any background. Off: exactly the opacity you set.</li>
-            <li><strong>Read usage every</strong> 1 to 30 minutes, the same as the panel's selector. Tokai also reads right after a limit resets, whatever you pick.</li>
           </ul>
 
           <h3 id="layout">Layout</h3>
           <ul>
-            <li><strong>Open on:</strong> the view Tokai shows when it starts: any panel tab (All, Claude, Codex, Cursor, OpenCode, Antigravity) or any Analytics view (Usage, Live, Models, Limits, Checkup, Sources, Settings). All is the default. A pinned tool you do not have falls back to All; a login start stays hidden in the tray.</li>
             <li><strong>Suggest which tool to use now:</strong> the All tab's “Use … now” line (on by default). <strong>Sort All by that order</strong> (off by default) also moves the suggested tools to the top of the All tab; the tabs keep their order.</li>
             <li><strong>Pin a view</strong> and <strong>Edit layout</strong> below.</li>
             <li><strong>Pin a view:</strong> hover Usage, Live, Models or Limits in the Analytics sidebar and click the pin. The view moves to the top of the list and Tokai opens on it. One view is pinned at a time: pinning another unpins the first. Click the pin again to unpin: Tokai opens where it did before the pin. The panel keeps the tab you left when you come back from Analytics.</li>
             <li><strong>Edit layout:</strong> click the tiles icon beside <strong>Sync</strong> and drag any card. The other cards make room as it passes; empty places (top, left, right, bottom) show a drop zone. Drop a card on a view in the sidebar to move it there. Escape cancels a drag, <strong>Reset</strong> puts every card back, <strong>Done</strong> or Escape leaves edit mode.</li>
-            <li><strong>Analytics cards:</strong> the same layout as a list, for the keyboard: put each of the 12 cards in any view, in one of four places (top, full width; left column; right column; bottom, full width), and order them with ↑ and ↓. <strong>Reset</strong> puts every card back.</li>
+            <li><strong>Analytics cards:</strong> the same layout as a list, for the keyboard (open it with <strong>Arrange 12 cards</strong>): put each of the 12 cards in any view, in one of four places (top, full width; left column; right column; bottom, full width), and order them with ↑ and ↓. <strong>Reset</strong> puts every card back.</li>
             <li>All of it is saved on this computer.</li>
           </ul>
           <figure class="shot">
             <img src="../img/edit-layout.png" width="1120" height="1000" alt="Analytics in Edit layout: Live pinned at the top of the sidebar, a pin on hover beside Usage, the bar with Reset and Done, and every card outlined, ready to drag" loading="lazy">
           </figure>
 
-          <h3 id="settings-tray">Tray and startup</h3>
+          <h3 id="settings-tray">Tray rings</h3>
           <ul>
-            <li><strong>Show Tokai in the tray</strong> (menu bar on macOS), on by default. Off, Tokai acts as on a desktop with no tray.</li>
-            <li><strong>A ring per tool</strong>, off by default: a usage ring for each tool in place of the Tokai icon, and under it a switch per tool. What the rings show is under <a href="#start-tray">Tray, shortcut and start at login</a>.</li>
-            <li><strong>Start at login</strong>, the same switch as in the tray menu.</li>
+            <li><strong>A ring per tool</strong>, off by default: a usage ring for each tool in place of the Tokai icon (it needs <strong>Show Tokai in the tray</strong>, under Essentials), and under it a button per tool to leave one out. What the rings show is under <a href="#start-tray">Tray, shortcut and start at login</a>.</li>
           </ul>
 
           <h3 id="notifications">Notifications</h3>
@@ -670,7 +674,7 @@ args = ["--mcp"]</pre>
         <section id="uninstall" aria-labelledby="uninstall-title">
           <h2 id="uninstall-title">Uninstall<a class="anchor" href="#uninstall" aria-label="Link to this section">#</a></h2>
           <ul>
-            <li><strong>macOS:</strong> turn off Start at login (Settings → Tray and startup, or the tray menu), then drag Tokai from Applications to the Trash.</li>
+            <li><strong>macOS:</strong> turn off Start at login (Settings → Essentials, or the tray menu), then drag Tokai from Applications to the Trash.</li>
             <li><strong>Windows:</strong> Settings → Apps → Installed apps → Tokai → Uninstall.</li>
             <li><strong>Linux:</strong> remove the <code>.deb</code> or <code>.rpm</code> with your package manager. For the script's AppImage install, it printed the exact command at the end; it removes <code>~/.local/share/tokai</code>, <code>~/.local/bin/tokai</code>, and the menu entry and icon.</li>
           </ul>
