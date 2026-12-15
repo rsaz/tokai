@@ -1,6 +1,6 @@
 {
   "date": "2026-12-15",
-  "takenAt": "2026-12-15T01:56:56.239Z",
+  "takenAt": "2026-12-15T01:57:45.444Z",
   "repo": {
     "stars": 10,
     "forks": 6,
@@ -249,5 +249,13 @@
     }
   ],
   "traffic": null,
-  "site": null
+  "site": {
+    "from": "2026-12-08T00:00:00Z",
+    "to": "2026-12-15T00:00:00Z",
+    "visits": 0,
+    "days": [],
+    "pages": [],
+    "events": [],
+    "referrers": []
+  }
 }
