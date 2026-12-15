@@ -90,7 +90,11 @@ export default function ActiveAgents(props: { source: SourceId; now: number }) {
             <span role="columnheader">Session</span>
             <span role="columnheader">Model</span>
             <span role="columnheader">Burn share</span>
-            <span class="num" role="columnheader" title="Context of the last turn · output tokens per second of the newest timed turn">
+            <span
+              class="num"
+              role="columnheader"
+              title="Context of the last turn · output tokens per second of the newest timed turn"
+            >
               Context · speed
             </span>
             <span class="num" role="columnheader">

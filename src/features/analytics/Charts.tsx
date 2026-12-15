@@ -1,8 +1,8 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { ModelMark } from "../../components/icons";
 import { type Column, compact, type ModelRow, modelName } from "../../lib/history";
-import { modelSpeed } from "../../lib/tokenSpeed";
 import { TOOL_NAMES } from "../../lib/sessions";
+import { modelSpeed } from "../../lib/tokenSpeed";
 import type { SourceId } from "../../lib/types";
 
 type ProviderSource = Exclude<SourceId, "all">;
