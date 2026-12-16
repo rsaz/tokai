@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { createVisitTracker } from "./panelVisit";
 import type { TrayTip } from "./trayRings";
 
 async function call(cmd: string, args?: Record<string, unknown>): Promise<void> {
@@ -147,17 +148,25 @@ export async function fitPanelHeight(contentHeight: number): Promise<number | nu
 }
 
 let lastVisit = 0;
+const visit = createVisitTracker();
 /**
- * The pointer is over the panel. On Hyprland, Sway and the like the panel folds on focus loss
+ * The pointer moved over the panel (`createVisitTracker`: a panel that appears under a pointer
+ * standing still is not visited). On Hyprland, Sway and the like the panel folds on focus loss
  * only after this (#95), so crossing other windows on the way to it does not close it; on any
  * desktop the panel shown at launch waits for it too, so a window manager starting after Tokai
  * does not fold it unseen.
  */
-export function notePanelVisit(): void {
+export function notePanelVisit(event: PointerEvent): void {
+  if (!isTauri() || !visit.move(event.screenX, event.screenY)) return;
   const now = Date.now();
-  if (!isTauri() || now - lastVisit < 1000) return;
+  if (now - lastVisit < 1000) return;
   lastVisit = now;
   void call("panel_visited");
+}
+
+/** The pointer left the panel or the window lost focus: the next visit needs a new move. */
+export function resetPanelVisit(): void {
+  visit.reset();
 }
 
 /** Pin keeps the panel always-on-top; unpin auto-hides when focus moves elsewhere. */
