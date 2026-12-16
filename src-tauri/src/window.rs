@@ -15,8 +15,8 @@ use place::{
 pub(crate) use place::{panel_dragged, position_bottom_right};
 use place::{position_center_monitor, CANCEL_PANEL_SNAP};
 use rules::{focus_action, panel_mode_height, show_route, FocusAction, Place, ShowRoute};
-pub(crate) use session::panel_visited;
 use session::{panel_shown, waiting_for_visit};
+pub(crate) use session::{panel_visited, show_panel_at_launch};
 use shape::clear_shape;
 pub(crate) use shape::{set_panel_shape, set_window_opacity};
 

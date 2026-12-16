@@ -149,7 +149,9 @@ export async function fitPanelHeight(contentHeight: number): Promise<number | nu
 let lastVisit = 0;
 /**
  * The pointer is over the panel. On Hyprland, Sway and the like the panel folds on focus loss
- * only after this (#95), so crossing other windows on the way to it does not close it.
+ * only after this (#95), so crossing other windows on the way to it does not close it; on any
+ * desktop the panel shown at launch waits for it too, so a window manager starting after Tokai
+ * does not fold it unseen.
  */
 export function notePanelVisit(): void {
   const now = Date.now();
