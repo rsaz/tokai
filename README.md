@@ -98,7 +98,7 @@ A compact panel at the corner of your screen with one card per tool: every limit
 
 Open Analytics from the panel for the bigger picture, for today, 7 or 30 days, per tool or all together.
 
-Analytics is a normal window: resize it, or use the minimize, maximize and close buttons at its top right. **Ctrl/Cmd +**, **−** and **0** zoom it (kept for next time), and **F11** toggles full screen. In a narrow window the sidebar folds into a **Sources & views** button. The sidebar and chart legends list the tools you have; tools that are not set up sit at the bottom, muted, and open **Sources** with their setup step.
+Analytics is a normal window: resize it, or use the minimize, maximize and close buttons at its top right. **Ctrl/Cmd +**, **−** and **0** zoom it (kept for next time), and **F11** toggles full screen. In a narrow window the sidebar folds into a **Sources & views** button. The sidebar and chart legends list the tools you have; tools that are not set up sit at the bottom, muted, and open **Sources** with their setup step. **Share Tokai**, at the foot of the sidebar, copies the install link, a short message for a chat, or a prompt that has a coding agent install Tokai: it only copies text, nothing is sent.
 
 <table>
   <tr>

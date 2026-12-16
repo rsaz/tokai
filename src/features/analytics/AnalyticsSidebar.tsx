@@ -5,6 +5,7 @@ import { CARD_VIEWS, clickPin, pinnedFirst, type StartView, startView } from "..
 import { presentSources } from "../../lib/presentSources";
 import { TOOL_NAMES } from "../../lib/sessions";
 import type { AnalyticsSection, AnalyticsTab, HourBucket, SourceId, UsageSnapshot } from "../../lib/types";
+import ShareTokai from "./ShareTokai";
 
 type ProviderSource = Exclude<SourceId, "all">;
 
@@ -17,7 +18,7 @@ type ProviderSource = Exclude<SourceId, "all">;
  *
  * Tools the user has come first; the others follow, muted, and open the Sources
  * tab with their setup step. In a narrow window the sidebar is a drawer
- * (`open`), and picking anything in it closes it.
+ * (`open`), and picking anything in it closes it. Share Tokai sits at its foot.
  */
 export default function AnalyticsSidebar(props: {
   source: SourceId;
@@ -115,6 +116,7 @@ export default function AnalyticsSidebar(props: {
             }}
           </For>
         </div>
+        <ShareTokai />
       </aside>
       {/* Dims the content under an open drawer; a click on it closes the drawer. */}
       <Show when={props.open}>
