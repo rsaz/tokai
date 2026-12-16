@@ -87,7 +87,7 @@ A compact panel at the corner of your screen with one card per tool: every limit
 - **Tabs only for what you use.** All, plus one tab per tool you have. With many tools, the unselected tabs shrink to their logo.
 - **The version you run** sits beside the name in the header, here and in Analytics.
 - **Opens instantly.** It shows the last figures while it refreshes, then updates them. Refresh every 1, 2, 5, 10 or 30 minutes, or on demand; it also reads again a few seconds after any limit resets, and the "resets in" countdowns tick between reads.
-- **Pin** keeps it above other windows; unpinned, it tucks away when you click elsewhere. On Hyprland, Sway and other desktops where focus follows the mouse, it waits until the pointer has been over it, so crossing another window on the way does not close it.
+- **Pin** keeps it above other windows; unpinned, it tucks away when you click elsewhere. On Hyprland, Sway and other desktops where focus follows the mouse, it waits until the pointer has been over it, so crossing another window on the way does not close it. The panel Tokai opens when it starts waits for the pointer on every desktop, so a desktop that finishes starting after Tokai does not hide it before you have seen it.
 - **First launch** fills in tool by tool as Tokai finds each one. Tools you do not have never clutter the panel; **Analytics → Sources** shows how to connect them.
 
 <p align="center">
