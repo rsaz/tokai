@@ -170,7 +170,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     if login_start && tray::tray_mode() {
         window::start_in_tray(app.handle());
     } else {
-        let _ = window::show_panel(app.handle());
+        window::show_panel_at_launch(app.handle());
     }
 
     watch_main_window(app);
