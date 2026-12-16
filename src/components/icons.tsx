@@ -203,3 +203,15 @@ export function ModelMark(props: { source: string }) {
     </span>
   );
 }
+
+/** Three linked dots: sharing. */
+export function ShareIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <circle cx="12" cy="3.5" r="1.75" />
+      <circle cx="4" cy="8" r="1.75" />
+      <circle cx="12" cy="12.5" r="1.75" />
+      <path d="m5.55 7.1 4.9-2.7M5.55 8.9l4.9 2.7" />
+    </svg>
+  );
+}

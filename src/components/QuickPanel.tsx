@@ -6,7 +6,8 @@ import { API_SEPARATE, bottomRows, noFiguresNote, resetCaption, staleLabel, unav
 import { usageTone } from "../lib/usageTone";
 import { dragFromBar, setPanelPinned } from "../lib/windowMode";
 import AppName from "./AppName";
-import { ChartIcon, CloseIcon, ExternalIcon, ModelMark, PinIcon, RefreshIcon, ToolIcon } from "./icons";
+import { ChartIcon, CloseIcon, ModelMark, PinIcon, RefreshIcon, ToolIcon } from "./icons";
+import PanelFooter from "./PanelFooter";
 import { MeterBar } from "./ProgressBar";
 import UsageCards from "./UsageCards";
 
@@ -620,12 +621,7 @@ export default function QuickPanel(props: QuickPanelProps) {
         </div>
       </Show>
 
-      <footer class="panel__footer">
-        <button class="panel__analytics" type="button" onClick={props.onOpenAnalytics}>
-          <span>Open Analytics...</span>
-          <ExternalIcon />
-        </button>
-      </footer>
+      <PanelFooter onOpenAnalytics={props.onOpenAnalytics} />
     </div>
   );
 }

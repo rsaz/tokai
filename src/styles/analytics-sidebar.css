@@ -68,7 +68,7 @@
   margin-top: auto;
 }
 
-.side__share-icon {
+.side__share > .side__btn svg {
   width: 14px;
   height: 14px;
   flex: none;
