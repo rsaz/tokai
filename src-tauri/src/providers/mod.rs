@@ -9,9 +9,11 @@ pub(crate) mod claude;
 mod codex;
 mod collect;
 mod cursor;
+mod error;
 pub(crate) mod history;
 mod jwt;
 mod meter;
+mod net;
 mod opencode;
 mod os_crypt;
 pub(crate) mod paths;
@@ -21,10 +23,9 @@ mod snapshot;
 mod timefmt;
 mod unavailable;
 
+pub(crate) use error::ProviderError;
 pub(crate) use snapshot::*;
 use unavailable::unavailable_bundle;
-
-use std::fmt;
 
 /// One provider's contribution before merge.
 #[derive(Debug, Clone)]
@@ -46,22 +47,6 @@ pub(crate) struct ProviderBundle {
     pub confidence: Confidence,
     pub note: String,
     pub updated_at: Option<String>,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) enum ProviderError {
-    Io(String),
-    Parse(String),
-    Missing(String),
-    Auth(String),
-}
-
-impl fmt::Display for ProviderError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Io(m) | Self::Parse(m) | Self::Missing(m) | Self::Auth(m) => write!(f, "{m}"),
-        }
-    }
 }
 
 pub(crate) trait UsageProvider: Send + Sync {
@@ -464,10 +449,22 @@ mod status_tests {
         let expired = ProviderError::Auth("Codex sign-in expired.".into());
         let bundle = unavailable_bundle("codex", "Codex", "Cx", &expired);
         assert_eq!(bundle.provider.status, ProviderStatus::Error);
+        assert!(!bundle.provider.offline);
         assert_eq!(
             worse_for(Confidence::High, &expired),
             Confidence::Unavailable
         );
+    }
+
+    #[test]
+    fn offline_is_a_failed_read_marked_offline() {
+        let offline = ProviderError::Offline(
+            "No connection to Cursor: api2.cursor.sh could not be reached.".into(),
+        );
+        let bundle = unavailable_bundle("cursor", "Cursor", "Cu", &offline);
+        assert_eq!(bundle.provider.status, ProviderStatus::Error);
+        assert!(bundle.provider.offline);
+        assert!(bundle.provider.note.starts_with("No connection to Cursor"));
     }
 
     #[test]

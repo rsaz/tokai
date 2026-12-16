@@ -754,6 +754,7 @@ pub(crate) mod tests {
             info: vec![],
             fetched_at: None,
             status: ProviderStatus::Connected,
+            offline: false,
             resets,
         };
         UsageSnapshot {

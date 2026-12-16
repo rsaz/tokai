@@ -4,7 +4,7 @@ import { mockUsage } from "./usage";
 
 /**
  * Browser-preview snapshots for account shapes this machine may not have.
- * Open the preview with `?mock=none`, `?mock=codex`, `?mock=error`, `?mock=usefirst`, or `?mock=sidepool`.
+ * Open the preview with `?mock=none`, `?mock=codex`, `?mock=error`, `?mock=offline`, `?mock=usefirst`, or `?mock=sidepool`.
  * Never used inside the app.
  */
 
@@ -112,6 +112,23 @@ export function scenario(name: string | null): UsageSnapshot | null {
           notSetUp.opencode,
           stub("agy", "Antigravity", "error", "agy /usage failed. Run agy once and sign in with Google."),
         ],
+      };
+    case "offline":
+      // issue 145: woken from hibernation before the network is back. Cursor keeps its figures from
+      // 15 hours ago and says there is no connection (no report link); the panel reads again soon.
+      return {
+        ...mockUsage,
+        providers: mockUsage.providers.map((p) =>
+          p.source === "cursor"
+            ? {
+                ...p,
+                status: "error" as const,
+                offline: true,
+                note: "No connection to Cursor: api2.cursor.sh could not be reached.",
+                fetchedAt: Math.floor(Date.now() / 1000) - 15 * 3600,
+              }
+            : p,
+        ),
       };
     default:
       return null;

@@ -2,12 +2,13 @@
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Confidence {
     High,
     Medium,
     Low,
+    #[default]
     Unavailable,
 }
 
@@ -94,7 +95,7 @@ pub(crate) enum ProviderStatus {
     Error,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ProviderUsage {
     pub id: String,
@@ -125,6 +126,11 @@ pub(crate) struct ProviderUsage {
     pub fetched_at: Option<i64>,
     #[serde(default)]
     pub status: ProviderStatus,
+    /// The read failed only because the service could not be reached (a
+    /// computer just woken, no network): the panel says so, offers no problem
+    /// report and reads again soon.
+    #[serde(default)]
+    pub offline: bool,
     /// Limit resets that can be spent, each with its expiry.
     #[serde(default)]
     pub resets: Vec<ResetGrant>,

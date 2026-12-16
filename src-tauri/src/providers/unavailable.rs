@@ -32,6 +32,7 @@ pub(super) fn unavailable_bundle(
             info: Vec::new(),
             fetched_at: None,
             status,
+            offline: matches!(err, ProviderError::Offline(_)),
             resets: Vec::new(),
         },
         models: Vec::new(),
