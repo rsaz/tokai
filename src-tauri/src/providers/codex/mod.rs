@@ -261,7 +261,7 @@ fn fetch_live(token: &str, account_id: Option<&str>) -> Result<Value, ProviderEr
         ureq::Error::Status(401 | 403, _) => {
             ProviderError::Auth("Codex sign-in was rejected. Open Codex once to refresh it.".into())
         }
-        other => ProviderError::Io(format!("codex usage request failed: {other}")),
+        other => super::net::request_error("Codex", &other, "codex usage request failed"),
     })?;
     response
         .into_json()

@@ -135,7 +135,9 @@ fn fetch(key: &str) -> Result<Value, ProviderError> {
         .call()
         .map_err(|err| match err {
             ureq::Error::Status(401 | 403, _) => ProviderError::Auth(REJECTED.into()),
-            other => ProviderError::Io(format!("OpenCode Go usage request failed: {other}")),
+            other => {
+                super::net::request_error("OpenCode Go", &other, "OpenCode Go usage request failed")
+            }
         })?
         .into_json()
         .map_err(|err| ProviderError::Parse(format!("OpenCode Go usage json: {err}")))

@@ -26,14 +26,16 @@ export function staleLabel(fetchedAt: number | null | undefined, nowMs = Date.no
   return `as of ${Math.floor(age / 86_400)}d ago`;
 }
 
-/** The sentence a tab or card shows when a provider has no figures. */
+/** The sentence a tab or card shows when a provider has no figures, or why its last read failed. */
 export function unavailableNote(
   name: string,
   status: "connected" | "not_set_up" | "error" | undefined,
   reason: string | undefined,
+  offline = false,
 ): string {
   const why = reason?.trim() ?? "";
   if (status === "not_set_up") return `${name} is not connected. ${why}`.trim();
+  if (status === "error" && offline) return `${why || `No connection to ${name}.`} Tokai reads again when it is back.`;
   if (status === "error") return `Couldn't read ${name} usage. ${why}`.trim();
   return why || `${name} reported no usage figures yet.`;
 }
@@ -61,7 +63,7 @@ export function keepLastFigures(prev: UsageSnapshot, next: UsageSnapshot): Usage
   const providers = next.providers.map((p) => {
     if (p.status !== "error" || hasFigures(p)) return p;
     const old = prev.providers.find((o) => o.source === p.source && o.status !== "not_set_up" && hasFigures(o));
-    return old ? { ...old, status: "error" as const, note: p.note } : p;
+    return old ? { ...old, status: "error" as const, note: p.note, offline: p.offline } : p;
   });
   // Claude's figures also fill the hero ring, the account chips and its model rows.
   const claudeKept = providers.some((p, i) => p.source === "claude" && p !== next.providers[i]);

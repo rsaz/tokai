@@ -25,7 +25,7 @@ use crate::providers::claude::map::{
 use crate::providers::claude::sign_in::{self, token_expired, CODE_EXPIRED};
 use crate::providers::timefmt::{format_resets_in_unix, now_unix_ms, parse_iso_to_unix};
 use crate::providers::{
-    Confidence, InfoRow, ProviderBundle, ProviderError, ResetGrant, UsageProvider,
+    net, Confidence, InfoRow, ProviderBundle, ProviderError, ResetGrant, UsageProvider,
 };
 
 const USAGE_URL: &str = "https://api.anthropic.com/api/oauth/usage";
@@ -365,7 +365,7 @@ fn live_or_cached(access: &str, account: &str, expired: bool) -> Result<Live, Pr
         Err(other) => {
             log!("[tokai] claude oauth usage failed: {other}");
             remembered(&cache)
-                .ok_or_else(|| ProviderError::Io(format!("oauth usage request failed: {other}")))
+                .ok_or_else(|| net::request_error("Claude", &other, "oauth usage request failed"))
         }
     }
 }

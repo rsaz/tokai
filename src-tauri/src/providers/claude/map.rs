@@ -236,7 +236,7 @@ fn claude_provider(plan: String, limits: Vec<UsageLimit>, info: Vec<InfoRow>) ->
         fetched_at: None,
         status: crate::providers::ProviderStatus::Connected,
         confidence: Confidence::High,
-        resets: Vec::new(),
+        ..Default::default()
     }
 }
 

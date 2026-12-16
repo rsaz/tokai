@@ -84,7 +84,12 @@ fn first_answer(sign_ins: &[sign_in::SignIn]) -> Result<(&sign_in::SignIn, Value
                 checks::mark("cursor", place, CheckState::Expired);
                 refused = sign_in.origin.expired();
             }
-            Err(other) => return Err(other),
+            Err(other) => {
+                // Tried: the request failed on the way (no connection, a
+                // server error), not because of this sign-in.
+                checks::mark("cursor", place, CheckState::Used);
+                return Err(other);
+            }
         }
     }
     Err(refused)
@@ -271,7 +276,7 @@ fn connect_post(url: &str, access: &str, team: Option<i64>) -> Result<Value, Pro
         .send_json(serde_json::json!({}))
         .map_err(|err| match err {
             ureq::Error::Status(401 | 403, _) => ProviderError::Auth(EXPIRED.into()),
-            other => ProviderError::Io(format!("cursor usage request failed: {other}")),
+            other => super::net::request_error("Cursor", &other, "cursor usage request failed"),
         })?;
     response
         .into_json()

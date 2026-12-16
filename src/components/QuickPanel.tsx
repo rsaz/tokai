@@ -295,7 +295,7 @@ export default function QuickPanel(props: QuickPanelProps) {
         missingNote: (() => {
           const claude = providerFor("claude");
           return claude?.status && claude.status !== "connected"
-            ? unavailableNote("Claude", claude.status, claude.note)
+            ? unavailableNote("Claude", claude.status, claude.note, claude.offline)
             : props.snapshot.account.planModeNote;
         })(),
       };
@@ -316,7 +316,7 @@ export default function QuickPanel(props: QuickPanelProps) {
         missingNote: !provider
           ? noFiguresNote(props.snapshot, selected, copy.name, copy.signIn)
           : provider.status && provider.status !== "connected"
-            ? unavailableNote(copy.name, provider.status, reason)
+            ? unavailableNote(copy.name, provider.status, reason, provider.offline)
             : reason || copy.empty,
       };
     }

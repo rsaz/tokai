@@ -25,6 +25,8 @@ type Card = {
   /** "as of 12h ago" when the figures are old. */
   stale: string | null;
   status: "connected" | "not_set_up" | "error";
+  /** The failed read found no connection: no problem to report (issue 145). */
+  offline: boolean;
   /** Setup step or failure reason straight from the provider. */
   reason: string;
   /** Still being collected: the card shows "Checking…". */
@@ -108,7 +110,9 @@ export default function UsageCards(props: {
       const status = provider?.status ?? (provider ? "connected" : "not_set_up");
       const reason = provider?.note?.trim() || (source === "claude" ? props.snapshot.account.planModeNote : "");
       // A failed read that kept the last figures still says why it failed.
-      const note = (limits.length || info.length) && status !== "error" ? null : unavailableNote(name, status, reason);
+      const offline = provider?.offline === true;
+      const note =
+        (limits.length || info.length) && status !== "error" ? null : unavailableNote(name, status, reason, offline);
       return {
         source,
         name,
@@ -119,6 +123,7 @@ export default function UsageCards(props: {
         note,
         stale: staleLabel(provider?.fetchedAt, Date.now(), status === "error"),
         status,
+        offline,
         reason,
         checking: pending().includes(source),
       };
@@ -223,7 +228,7 @@ export default function UsageCards(props: {
                       <Show when={card().note}>
                         <p class={`usage-card__note${card().status === "error" ? " usage-card__note--error" : ""}`}>
                           {card().note}
-                          <Show when={card().status === "error"}>
+                          <Show when={card().status === "error" && !card().offline}>
                             {" "}
                             <ReportLink snapshot={props.snapshot} tool={card()} status="Needs attention" />
                           </Show>
