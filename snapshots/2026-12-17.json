@@ -1,6 +1,6 @@
 {
   "date": "2026-12-17",
-  "takenAt": "2026-12-17T15:09:54.936Z",
+  "takenAt": "2026-12-17T21:27:30.886Z",
   "repo": {
     "stars": 21,
     "forks": 6,
@@ -11,7 +11,7 @@
       "tag": "v1.14.0",
       "publishedAt": "2026-12-16T18:33:01Z",
       "counts": {
-        "updateChecks": 29,
+        "updateChecks": 37,
         "linuxRpm": 3,
         "linuxAppImage": 7,
         "linuxDeb": 3,
@@ -549,13 +549,5 @@
       }
     ]
   },
-  "site": {
-    "from": "2026-12-07T00:00:00Z",
-    "to": "2026-12-14T00:00:00Z",
-    "visits": 0,
-    "days": [],
-    "pages": [],
-    "events": [],
-    "referrers": []
-  }
+  "site": null
 }
