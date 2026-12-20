@@ -54,7 +54,9 @@ export function liveSpeed(s: ActiveSession, now: number): LiveSpeed {
   const lines = [
     `Last turn: ${speedText(s.lastTurnTokS)}${last}`,
     s.recentTokS !== undefined ? `Recent average: ${speedText(s.recentTokS)}` : "",
-    s.burnPerMin !== undefined ? `Last 5 minutes: ${compact(s.burnPerMin)} tokens/min` : "",
+    s.burnPerMin !== undefined
+      ? `Last 5 minutes: ${compact(s.burnPerMin)} tokens/min${s.source === "claude" && s.subagentCount ? ", subagents included" : ""}`
+      : "",
     idle ? `Idle ${idleText(quiet)}: no new turn since.` : "",
     END_TO_END,
   ];

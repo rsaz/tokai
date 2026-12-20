@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::sessions::{file_stem, project_name, ActiveSession, HEAD_BYTES, HOUR_SECS, MAX_LINE};
 use super::speed::{self, Speed, Turn, BURN_SECS};
-use super::tail::{has, lines, read_tail, read_window, TAIL_BYTES};
+use super::tail::{has, lines, read_back_to, read_window, recent_part};
 use super::{agents, codex, leaks, recent_jsonl};
 
 /// Codex `token_count` and `turn_context` lines are small; a larger match is something else.
@@ -76,9 +76,10 @@ fn codex_tail(tail: &[u8], tail_start: u64, now: i64) -> Tail {
 
 pub(super) fn codex_session(path: &Path, now: i64, last_at: i64) -> Option<ActiveSession> {
     let (head, _) = read_window(path, 0, HEAD_BYTES).ok()?;
-    let (tail, tail_start) = read_tail(path, TAIL_BYTES).ok()?;
+    let (tail, tail_start) = read_back_to(path, now - HOUR_SECS).ok()?;
     let meta = codex::head(&head);
     let read = codex_tail(&tail, tail_start, now);
+    let (recent, cut) = recent_part(&tail, tail_start);
     let id = meta.id.unwrap_or_else(|| file_stem(path));
     Some(ActiveSession {
         source: "codex".into(),
@@ -93,7 +94,7 @@ pub(super) fn codex_session(path: &Path, now: i64, last_at: i64) -> Option<Activ
         hour_tokens: read.hour_tokens,
         context_tokens: read.context_tokens,
         speed: Speed::of(&read.turns, read.burn_tokens),
-        leaks: leaks::codex(&tail, tail_start > 0),
+        leaks: leaks::codex(recent, cut),
         agents: agents::Agents {
             parent_id: agents::codex_parent(&head),
             ..Default::default()

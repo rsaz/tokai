@@ -3,10 +3,9 @@
 //! Transcripts are gigabytes, so nothing here reads a whole file. Per file:
 //! one probe of the last 64 KB finds the last event time (files not touched
 //! in the last half hour stop there), then a 512 KB head read gives the
-//! project and a short title, and a 4 MB tail read gives the model, the
-//! tokens of the last hour and the size of the last turn's context. The whole
-//! pass stops at a deadline and returns what it has. Message text is read
-//! only to cut a title of at most 80 characters; nothing else leaves here.
+//! project and a short title, and a tail read (4 MB, or back an hour) gives the
+//! model, the tokens of the last hour and the last turn's context. The whole
+//! pass stops at a deadline and returns what it has. Message text is read only to cut a title of at most 80 characters; nothing else leaves here.
 //!
 //! A new source adds one row to `SOURCES`. Transcript sources (Claude, Codex)
 //! give a lister for candidate files and a reader for one file; `from_files`
@@ -14,16 +13,15 @@
 //! that opens the SQLite read-only (`sqlite.rs`) and reads only the sessions
 //! or conversations whose last event falls in the window.
 
-use std::collections::HashSet;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
 use super::session_codex::{codex_files, codex_session};
-use super::speed::{self, ClaudeClock, Speed, BURN_SECS};
-use super::tail::{has, last_event, lines, modified, read_tail, read_window, TAIL_BYTES};
+use super::speed::{self, ClaudeClock, Speed};
+use super::spent::{last_subagent_event, Spent};
+use super::tail::{has, last_event, lines, read_back_to, read_window, recent_part};
 use super::{agents, agy, claude, leaks, opencode};
 use crate::providers::timefmt::{now_unix_ms, parse_iso_to_unix};
 
@@ -51,7 +49,7 @@ pub(crate) struct ActiveSession {
     pub started_at: i64,
     /// Last event, unix seconds.
     pub last_at: i64,
-    /// Input, output and cache writes of the last hour (the tail read may cut a busy hour short).
+    /// Input, output and cache writes of the last hour, Claude subagents' too (`spent.rs`).
     pub hour_tokens: u64,
     /// Input and cache tokens of the last turn: how full the context is.
     pub context_tokens: u64,
@@ -81,7 +79,7 @@ type Source = fn(now: i64, deadline: Instant) -> (Vec<ActiveSession>, bool);
 
 const SOURCES: &[(&str, Source)] = &[
     ("claude", |now, deadline| {
-        from_files(now, deadline, claude_files, claude_session)
+        from_files(now, deadline, claude::session_files, claude_session)
     }),
     ("codex", |now, deadline| {
         from_files(now, deadline, codex_files, codex_session)
@@ -127,7 +125,9 @@ fn from_files(
         if Instant::now() > deadline {
             return (sessions, true);
         }
-        let last = last_event(&path).unwrap_or(0);
+        // A Claude session waiting on its subagents is at work, not idle.
+        let last = last_event(&path).max(last_subagent_event(&path, now - ACTIVE_SECS));
+        let last = last.unwrap_or(0);
         if last >= now - ACTIVE_SECS {
             live.push((last, path));
         }
@@ -143,30 +143,6 @@ fn from_files(
 }
 
 // --- Claude Code ---------------------------------------------------------
-
-/// Top-level transcripts only: sub-agent files live in nested folders and belong to their parent.
-fn claude_files(since: i64) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    for root in claude::roots() {
-        let Ok(projects) = fs::read_dir(root) else {
-            continue;
-        };
-        for project in projects.flatten() {
-            let Ok(files) = fs::read_dir(project.path()) else {
-                continue;
-            };
-            for file in files.flatten() {
-                let path = file.path();
-                if path.extension().is_some_and(|e| e == "jsonl")
-                    && modified(&file).is_some_and(|m| m >= since)
-                {
-                    out.push(path);
-                }
-            }
-        }
-    }
-    out
-}
 
 #[derive(Default)]
 struct Meta {
@@ -276,14 +252,12 @@ fn first_prompt_text(content: Content) -> Option<String> {
 
 fn claude_session(path: &Path, now: i64, last_at: i64) -> Option<ActiveSession> {
     let (head, _) = read_window(path, 0, HEAD_BYTES).ok()?;
-    let (tail, tail_start) = read_tail(path, TAIL_BYTES).ok()?;
+    let (tail, tail_start) = read_back_to(path, now - HOUR_SECS).ok()?;
     let mut meta = Meta::default();
     meta.add(&head, false);
     meta.add(&tail, tail_start > 0);
 
-    let hour_start = now - HOUR_SECS;
-    let mut seen = HashSet::new();
-    let (mut hour_tokens, mut burn) = (0, 0);
+    let mut spent = Spent::new(now);
     let (mut clock, mut turns) = (ClaudeClock::default(), Vec::new());
     // (time, model, context) of the newest reply.
     let mut newest: Option<(i64, String, u64)> = None;
@@ -305,17 +279,16 @@ fn claude_session(path: &Path, now: i64, last_at: i64) -> Option<ActiveSession> 
             let closed = clock.reply(hash, at, &model, t.output, ms);
             turns.extend(closed.map(|(_, turn)| turn));
         }
-        if hash.is_some_and(|h| !seen.insert(h)) {
+        if !spent.add(hash, at, &t) {
             continue;
         }
-        let fresh = t.input + t.output + t.cache_write;
-        hour_tokens += if at >= hour_start { fresh } else { 0 };
-        burn += if at >= now - BURN_SECS { fresh } else { 0 };
         if newest.as_ref().is_none_or(|n| at >= n.0) {
             newest = Some((at, model, t.input + t.cache_read + t.cache_write));
         }
     }
     turns.extend(clock.finish().map(|(_, turn)| turn));
+    spent.add_subagents(path);
+    let (recent, cut) = recent_part(&tail, tail_start);
     let (_, model, context_tokens) = newest.unwrap_or((0, String::new(), 0));
     Some(ActiveSession {
         source: "claude".into(),
@@ -330,10 +303,10 @@ fn claude_session(path: &Path, now: i64, last_at: i64) -> Option<ActiveSession> 
         model,
         started_at: meta.started.unwrap_or(last_at),
         last_at,
-        hour_tokens,
+        hour_tokens: spent.hour,
         context_tokens,
-        speed: Speed::of(&turns, burn),
-        leaks: leaks::claude(&tail, tail_start > 0),
+        speed: Speed::of(&turns, spent.burn),
+        leaks: leaks::claude(recent, cut),
         agents: agents::claude(path),
     })
 }
@@ -365,6 +338,7 @@ pub(super) fn short_title(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn a_half_written_last_record_does_not_hide_the_session() {
@@ -534,14 +508,14 @@ mod tests {
     }
 
     #[test]
-    fn a_huge_file_is_read_from_the_tail_only() {
+    fn a_busy_hour_past_the_usual_tail_still_counts() {
         let dir = temp_dir("big");
         let path = dir.join("big.jsonl");
         let now = 1_800_000_000;
-        // 6 MB of one-line filler (a cut line at the tail window start), with the
-        // only in-window replies at the end. The early reply must not be read.
-        let mut body = claude_reply(now - 300, "early", 1_000_000, 0, 0, 0);
-        body.push('\n');
+        // 6 MB of one-line filler (a cut line at the tail window start) between two
+        // replies of the last hour. The 4 MB tail alone missed the first one (#136).
+        let mut body = claude_reply(now - 7_200, "old", 50_000_000, 0, 0, 0) + "\n";
+        body += &(claude_reply(now - 300, "early", 1_000_000, 0, 0, 0) + "\n");
         let filler = format!(
             "{{\"type\":\"attachment\",\"pad\":\"{}\"}}\n",
             "p".repeat(50_000)
@@ -554,14 +528,8 @@ mod tests {
         fs::write(&path, body).unwrap();
 
         let s = claude_session(&path, now, now - 30).unwrap();
-        assert_eq!(
-            s.hour_tokens, 10,
-            "the reply before the tail window is not read"
-        );
+        assert_eq!(s.hour_tokens, 1_000_010, "the hour, and nothing before it");
         assert_eq!(s.context_tokens, 107);
-        let (tail, start) = read_tail(&path, TAIL_BYTES).unwrap();
-        assert_eq!(tail.len() as u64, TAIL_BYTES);
-        assert!(start > 0);
         let _ = fs::remove_dir_all(&dir);
     }
 

@@ -4,7 +4,7 @@ import { createCopy, sessionFixPrompt } from "../../lib/fixPrompts";
 import { compact, modelName } from "../../lib/history";
 import { type SessionFlag, sessionFlags } from "../../lib/sessionFlags";
 import { displayTitle, loadNames, rename, sessionKey, storeNames } from "../../lib/sessionNames";
-import { burnShares, getActiveSessions, idleText, sessionsFor, TOOL_NAMES } from "../../lib/sessions";
+import { burnShares, getActiveSessions, idleText, sessionsFor, shareTitle, TOOL_NAMES } from "../../lib/sessions";
 import { liveSpeed } from "../../lib/tokenSpeed";
 import type { ActiveSession, SourceId, Subagent } from "../../lib/types";
 
@@ -158,7 +158,7 @@ export default function ActiveAgents(props: { source: SourceId; now: number }) {
                 <span class="agents__model" role="cell" title={s.model}>
                   {s.model ? modelName(s.model) : "–"}
                 </span>
-                <span class="agents__share" role="cell">
+                <span class="agents__share" role="cell" title={shareTitle(s)}>
                   <span class="agents__share-pct">{Math.round(shares()[i()] * 100)}%</span>
                   <span class="meter meter--share">
                     <span
