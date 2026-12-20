@@ -126,8 +126,8 @@ pub(crate) struct ProviderUsage {
     pub fetched_at: Option<i64>,
     #[serde(default)]
     pub status: ProviderStatus,
-    /// The read failed only because the service could not be reached (a
-    /// computer just woken, no network): the panel says so, offers no problem
+    /// The read failed only because the service could not be reached or did
+    /// not answer in time (a computer just woken, no network): the panel says so, offers no problem
     /// report and reads again soon.
     #[serde(default)]
     pub offline: bool,

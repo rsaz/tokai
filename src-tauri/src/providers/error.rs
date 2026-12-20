@@ -9,8 +9,8 @@ pub(crate) enum ProviderError {
     Parse(String),
     Missing(String),
     Auth(String),
-    /// The service could not be reached at all (no name lookup, no
-    /// connection): set up and fine, only this computer is offline (#145).
+    /// The service never answered (no name lookup, no connection, or the time
+    /// ran out): set up and fine, only not reachable right now (#145, #156).
     Offline(String),
 }
 

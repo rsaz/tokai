@@ -160,7 +160,7 @@ export type ProviderUsage = {
   fetchedAt?: number | null;
   /** not_set_up: not installed or not signed in. error: set up, but this read failed. */
   status?: ProviderStatus;
-  /** The failed read never reached the tool's service (no network yet): not a problem to report (issue 145). */
+  /** The tool's service was not reached or did not answer in time (no network yet): not a problem to report (issues 145, 156). */
   offline?: boolean;
   /** Limit resets that can be spent, each with its expiry. */
   resets?: ResetGrant[];

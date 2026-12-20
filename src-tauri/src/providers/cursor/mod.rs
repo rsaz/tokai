@@ -280,7 +280,7 @@ fn connect_post(url: &str, access: &str, team: Option<i64>) -> Result<Value, Pro
         })?;
     response
         .into_json()
-        .map_err(|err| ProviderError::Parse(format!("cursor usage json: {err}")))
+        .map_err(|err| super::net::body_error("Cursor", &err, "cursor usage json"))
 }
 
 #[cfg(test)]

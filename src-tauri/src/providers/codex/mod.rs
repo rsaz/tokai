@@ -265,7 +265,7 @@ fn fetch_live(token: &str, account_id: Option<&str>) -> Result<Value, ProviderEr
     })?;
     response
         .into_json()
-        .map_err(|e| ProviderError::Parse(format!("codex usage json: {e}")))
+        .map_err(|e| super::net::body_error("Codex", &e, "codex usage json"))
 }
 
 const RESET_CREDITS_URL: &str = "https://chatgpt.com/backend-api/wham/rate-limit-reset-credits";

@@ -140,7 +140,7 @@ fn fetch(key: &str) -> Result<Value, ProviderError> {
             }
         })?
         .into_json()
-        .map_err(|err| ProviderError::Parse(format!("OpenCode Go usage json: {err}")))
+        .map_err(|err| super::net::body_error("OpenCode Go", &err, "OpenCode Go usage json"))
 }
 
 /// `{"usage": {"weekly": {"percent": 5, "resetsAt": "…Z"}, …}}` to meter rows.
