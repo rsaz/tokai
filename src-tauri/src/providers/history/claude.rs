@@ -14,14 +14,12 @@ use super::sessions::project_name;
 use super::speed::{self, ClaudeClock, Closed};
 use super::stats::FileStats;
 use super::tail::has;
-use super::{
-    add_to, load_index, read_new_lines, recent_jsonl, save_index, FileCursor, SourceRead, Totals,
-};
+use super::{add_to, read_new_lines, recent_jsonl, FileCursor, Scan, SourceRead, Totals};
 use serde::{Deserialize, Serialize};
 
 const INDEX: &str = "history-claude";
-/// 3: file cursors carry session stats, so every transcript is read again once.
-const VERSION: u32 = 3;
+/// 4: a short read no longer cuts the index (#154), so what one cut is read again once.
+const VERSION: u32 = 4;
 /// Mixed into a reply's key to mark its timing as counted in `seen`.
 const TIMED: u64 = 0x7469_6d65_6400_0001;
 
@@ -74,12 +72,12 @@ fn roots_from(
         .collect()
 }
 
-pub(super) fn read(since: i64, _now: i64) -> SourceRead {
+pub(super) fn read(since: i64, _now: i64, scan: Scan) -> SourceRead {
     let roots = roots();
     if roots.is_empty() {
         return SourceRead::not_set_up("claude", "No Claude Code transcripts on this machine.");
     }
-    let mut index: Index = load_index(INDEX, VERSION);
+    let mut index: Index = scan.load(INDEX, VERSION);
     index.version = VERSION;
     let mut totals = std::mem::take(&mut index.totals).into_map();
 
@@ -103,7 +101,7 @@ pub(super) fn read(since: i64, _now: i64) -> SourceRead {
         }
         // A first scan can take a while; keep progress if Tokai quits midway.
         index.totals = Totals::from_map(totals.clone(), since);
-        save_index(INDEX, &index);
+        scan.save(INDEX, &index);
     }
 
     // Forget files and replies that have aged out of the window.
@@ -114,7 +112,7 @@ pub(super) fn read(since: i64, _now: i64) -> SourceRead {
     index.files.retain(|k, _| live.contains(k));
     index.seen.retain(|_, hour| *hour >= since);
     index.totals = Totals::from_map(totals, since);
-    save_index(INDEX, &index);
+    scan.save(INDEX, &index);
     let stats = index
         .files
         .iter()

@@ -19,7 +19,7 @@ use super::sessions::{
     project_name, short_title, ActiveSession, ACTIVE_SECS, HOUR_SECS, MAX_SESSIONS,
 };
 use super::speed::{self, Speed, Turn, BURN_SECS};
-use super::{add_to, HourBucket, SourceRead, Tokens};
+use super::{add_to, HourBucket, Scan, SourceRead, Tokens};
 
 #[derive(Deserialize)]
 struct Message {
@@ -55,8 +55,8 @@ struct Cache {
 
 /// OpenCode's own replies, plus OpenCode Go/Zen replies made through pi
 /// (`pi.rs`): both draw on the same plan meters.
-pub(super) fn read(since: i64, _now: i64) -> SourceRead {
-    let pi = super::pi::read_opencode(since);
+pub(super) fn read(since: i64, _now: i64, scan: Scan) -> SourceRead {
+    let pi = super::pi::read_opencode(since, scan);
     let path = crate::providers::opencode::db_path()
         .ok()
         .filter(|path| path.is_file());

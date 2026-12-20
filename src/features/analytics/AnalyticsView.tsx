@@ -3,18 +3,9 @@ import AnalyticsTitlebarButtons, { BackToPanel } from "../../components/Analytic
 import AppName from "../../components/AppName";
 import { ChartIcon, RefreshIcon } from "../../components/icons";
 import { checkupPending, getCheckup } from "../../lib/checkup";
-import {
-  ageText,
-  byModel,
-  cachedHistory,
-  columns,
-  getUsageHistory,
-  inRange,
-  type RangeKey,
-  sourceNotes,
-  sum,
-  weekGrid,
-} from "../../lib/history";
+import { ageText, byModel, cachedHistory, getUsageHistory, sourceNotes, sum, weekGrid } from "../../lib/history";
+import { columns } from "../../lib/historyColumns";
+import { type RangeKey, rangeOf } from "../../lib/historyRanges";
 import {
   type CardId,
   defaultLayout,
@@ -37,6 +28,7 @@ import { Board, type CardData, cardFor } from "./AnalyticsCards";
 import AnalyticsFooter from "./AnalyticsFooter";
 import AnalyticsSidebar from "./AnalyticsSidebar";
 import { EditLayoutButton, LayoutBar, RangePicker } from "./HeaderControls";
+import { createRangeData } from "./longRange";
 import SourcesPane from "./SourcesPane";
 import { createSidebarDrawer, SidebarMenuButton } from "./sidebarDrawer";
 
@@ -134,21 +126,23 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
     });
   });
 
-  const slice = createMemo(() => inRange(history()?.buckets ?? [], range(), source()));
+  const { slice, timed, ...long } = createRangeData(range, source, history);
   const totals = createMemo(() => sum(slice()));
   const cols = createMemo(() => columns(slice(), range()));
   const models = createMemo(() => byModel(slice()));
-  const grid = createMemo(() => weekGrid(slice()));
+  const grid = createMemo(() => weekGrid(timed()));
   const shares = createMemo(() => sourceShares(slice()));
   const providers = createMemo(() =>
     props.snapshot.providers.filter((p) => (source() === "all" || p.source === source()) && p.status !== "not_set_up"),
   );
   const shownSources = createMemo(() => legendSources(props.snapshot, slice(), source()));
-  const rangeText = () => (range() === "today" ? "today" : range() === "7d" ? "last 7 days" : "last 30 days");
+  const rangeText = () => rangeOf(range()).text;
 
   const cardData: CardData = {
     range,
     rangeText,
+    long,
+    slice,
     totals,
     models,
     cols,

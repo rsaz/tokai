@@ -14,12 +14,11 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::tail::recent_jsonl;
-use super::{
-    add_to, load_index, read_new_lines, save_index, FileCursor, HourBucket, Tokens, Totals,
-};
+use super::{add_to, read_new_lines, FileCursor, HourBucket, Scan, Tokens, Totals};
 
 const INDEX: &str = "history-pi";
-const VERSION: u32 = 1;
+/// 2: a short read no longer cuts the index (#154), so what one cut is read again once.
+const VERSION: u32 = 2;
 
 #[derive(Default, Serialize, Deserialize)]
 struct Index {
@@ -69,12 +68,12 @@ fn sessions_dir() -> Option<PathBuf> {
 
 /// OpenCode buckets from pi sessions since `since`, and the number of session files.
 /// None when pi is not on this machine.
-pub(super) fn read_opencode(since: i64) -> Option<(Vec<HourBucket>, usize)> {
+pub(super) fn read_opencode(since: i64, mode: Scan) -> Option<(Vec<HourBucket>, usize)> {
     let dir = sessions_dir()?;
-    let mut index: Index = load_index(INDEX, VERSION);
+    let mut index: Index = mode.load(INDEX, VERSION);
     index.version = VERSION;
     let files = scan(&dir, &mut index, since);
-    save_index(INDEX, &index);
+    mode.save(INDEX, &index);
     Some((index.totals.buckets, files))
 }
 

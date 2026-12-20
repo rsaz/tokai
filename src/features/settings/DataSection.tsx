@@ -1,3 +1,6 @@
+import { createSignal, Show } from "solid-js";
+import { deleteDailyTotals } from "../../lib/dailyTotals";
+import { isBrowserPreview } from "../../lib/usage";
 import { Setting, SettingsSection } from "./Setting";
 
 function cacheFolder(): string {
@@ -7,7 +10,58 @@ function cacheFolder(): string {
   return "~/.cache/tokai";
 }
 
-/** Settings → Your data: what Tokai reads, what it sends where, and what it keeps. Nothing to set. */
+function totalsFile(): string {
+  const ua = navigator.userAgent;
+  if (/Mac/i.test(ua)) return "~/Library/Application Support/tokai/daily-totals.json";
+  if (/Win/i.test(ua)) return "%APPDATA%\\tokai\\daily-totals.json";
+  return "~/.config/tokai/daily-totals.json";
+}
+
+const KEPT =
+  "Claude Code deletes its own logs, after 30 days unless you changed that, so its older days exist only in Tokai's daily totals. Deleting them cannot be undone; what the tools still have is counted again.";
+
+/** Deletes the daily totals, on a second click: Claude Code's older days cannot be counted again. */
+function SavedHistory() {
+  const [asking, setAsking] = createSignal(false);
+  const [note, setNote] = createSignal("");
+
+  async function remove() {
+    setAsking(false);
+    try {
+      await deleteDailyTotals();
+      setNote("Deleted. Tokai starts again from what the tools still have on record.");
+    } catch (err) {
+      setNote(`Could not delete: ${String(err)}`);
+    }
+  }
+
+  return (
+    <Setting
+      label="Saved usage history"
+      find="delete clear erase reset daily totals 12 months 24 months long range"
+      live
+      hint={note() || KEPT}
+    >
+      <Show
+        when={asking()}
+        fallback={
+          <button type="button" class="analytics__back" disabled={isBrowserPreview} onClick={() => setAsking(true)}>
+            Delete
+          </button>
+        }
+      >
+        <button type="button" class="analytics__back" onClick={() => setAsking(false)}>
+          Keep
+        </button>
+        <button type="button" class="analytics__back" onClick={() => void remove()}>
+          Delete for good
+        </button>
+      </Show>
+    </Setting>
+  );
+}
+
+/** Settings → Your data: what Tokai reads, what it sends where, and what it keeps. */
 export default function DataSection() {
   return (
     <SettingsSection id="data" title="Your data" find="privacy security">
@@ -31,8 +85,13 @@ export default function DataSection() {
             Its own cache (the last live Claude reading and the token-history index) is in <code>{cacheFolder()}</code>.
             Deleting that folder is safe; Tokai rebuilds it.
           </li>
+          <li>
+            For the 90D, 12M and 24M charts it saves daily totals in <code>{totalsFile()}</code>: the day, tool, model,
+            and token and request counts. No prompts, files or project names. Days older than 24 months are dropped.
+          </li>
         </ul>
       </Setting>
+      <SavedHistory />
     </SettingsSection>
   );
 }

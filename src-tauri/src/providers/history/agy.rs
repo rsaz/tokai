@@ -19,10 +19,11 @@ use super::proto::Message;
 use super::sessions::{
     project_name, short_title, ActiveSession, ACTIVE_SECS, HOUR_SECS, MAX_SESSIONS,
 };
-use super::{add_to, load_index, save_index, HourBucket, SourceRead, Tokens, Totals};
+use super::{add_to, HourBucket, Scan, SourceRead, Tokens, Totals};
 
 const INDEX: &str = "history-agy";
-const VERSION: u32 = 2;
+/// 3: a short read no longer cuts the index (#154), so what one cut is read again once.
+const VERSION: u32 = 3;
 /// A conversation changed this recently may still be writing its steps.
 const LIVE_SECS: i64 = 600;
 /// The card reads at most this many of a conversation's newest calls.
@@ -46,12 +47,12 @@ struct Cursor {
     next_idx: i64,
 }
 
-pub(super) fn read(since: i64, now: i64) -> SourceRead {
+pub(super) fn read(since: i64, now: i64, scan: Scan) -> SourceRead {
     let roots = crate::providers::agy::conversation_dirs();
     if roots.is_empty() {
         return SourceRead::not_set_up("agy", "No Antigravity conversations on this machine.");
     }
-    let mut index: Index = load_index(INDEX, VERSION);
+    let mut index: Index = scan.load(INDEX, VERSION);
     index.version = VERSION;
     let mut totals = std::mem::take(&mut index.totals).into_map();
 
@@ -78,7 +79,7 @@ pub(super) fn read(since: i64, now: i64) -> SourceRead {
         // A first scan can take a while; keep progress if Tokai quits midway.
         if n % 100 == 99 {
             index.totals = Totals::from_map(totals.clone(), since);
-            save_index(INDEX, &index);
+            scan.save(INDEX, &index);
         }
     }
 
@@ -88,7 +89,7 @@ pub(super) fn read(since: i64, now: i64) -> SourceRead {
         .collect();
     index.files.retain(|k, _| live.contains(k));
     index.totals = Totals::from_map(totals, since);
-    save_index(INDEX, &index);
+    scan.save(INDEX, &index);
 
     let note = if failed > 0 {
         format!(

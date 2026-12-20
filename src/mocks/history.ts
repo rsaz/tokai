@@ -1,4 +1,4 @@
-import type { HourBucket, LeakSession, UsageHistory } from "../lib/types";
+import type { DayTotals, HourBucket, LeakSession, UsageHistory } from "../lib/types";
 
 /**
  * Browser-preview history only (never inside the app): a fixed, labelled
@@ -55,6 +55,42 @@ export function sampleHistory(): UsageHistory {
     readAt: now,
     ...sampleInsights(now),
   };
+}
+
+/** Two years of made-up finished days for the preview's long ranges; each tool starts at its own time. */
+export function sampleDays(): DayTotals[] {
+  const days: DayTotals[] = [];
+  // Source, model, fresh tokens on a full day, and how many days ago it started and stopped.
+  const models: [DayTotals["source"], string, number, number, number][] = [
+    ["cursor", "default", 2_400_000, 700, 0],
+    ["claude", "claude-sonnet-4-5", 7_000_000, 430, 170],
+    ["claude", "claude-opus-5-5", 6_500_000, 170, 0],
+    ["codex", "gpt-6.1-terra", 2_600_000, 250, 0],
+    ["opencode", "opencode-go/deepseek-v4.1-flash", 1_100_000, 140, 0],
+    ["agy", "gemini-4-neon", 1_900_000, 80, 0],
+  ];
+  const now = new Date();
+  for (let ago = 700; ago > 0; ago--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago);
+    if (d.getDay() % 6 === 0) continue;
+    const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+    for (const [i, [source, model, full, from, to]] of models.entries()) {
+      if (ago > from || ago <= to) continue;
+      // Grows over the first months, with slow and busy weeks.
+      const tokens = full * Math.min(1, 0.25 + (from - ago) / 160) * (0.7 + 0.3 * Math.sin(ago / 11 + i));
+      days.push({
+        day,
+        source,
+        model,
+        input: Math.round(tokens * 0.03),
+        output: Math.round(tokens * 0.42),
+        cacheRead: Math.round(tokens * 28),
+        cacheWrite: Math.round(tokens * 0.55),
+        requests: Math.round(tokens / 36_000),
+      });
+    }
+  }
+  return days;
 }
 
 /** Made-up agent activity and past leaks for the preview. */
