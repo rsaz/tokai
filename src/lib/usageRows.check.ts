@@ -101,6 +101,11 @@ assert(
   "issue 145: an offline note with no reason is empty",
 );
 assert(
+  unavailableNote("Cursor", "error", "Cursor did not answer in time.", true) ===
+    "Cursor did not answer in time. Tokai reads again when it is back.",
+  "issue 156: a timeout's note is not plain",
+);
+assert(
   unavailableNote("Cursor", "error", "HTTP 500").startsWith("Couldn't read Cursor usage."),
   "issue 145: other failures lost their wording",
 );

@@ -339,7 +339,7 @@ fn live_or_cached(access: &str, account: &str, expired: bool) -> Result<Live, Pr
         Ok(response) => {
             let raw: Value = response
                 .into_json()
-                .map_err(|e| ProviderError::Parse(format!("oauth usage json: {e}")))?;
+                .map_err(|e| net::body_error("Claude", &e, "oauth usage json"))?;
             let live = accept_usage(&mut cache, raw, now);
             save_live_cache(&cache);
             live
