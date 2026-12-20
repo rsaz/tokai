@@ -76,6 +76,8 @@ Codex account types and sources live in [`docs/codex-accounts.md`](docs/codex-ac
 
 **Report path.** Every read records where it looked (`checks.rs`). A tool that is not connected or failing shows those places in Analytics → Sources and a **Report this problem** link (`src/components/ReportLink.tsx`, `src/lib/reportIssue.ts`): a prefilled GitHub issue with home folders replaced, opened in the browser for the user to read and submit. Never send it on their behalf.
 
+**Tools' own pages** (#153). The globe on a panel card, a tool tab and a tool's heading in Analytics → Limits (`src/components/DashboardLink.tsx`) opens that tool's usage page in the browser, where limits, credits and resets are changed. The page sends only the tool's name; the addresses are a fixed list in `src-tauri/src/dashboards.rs`, mirrored for the browser preview in `src/lib/dashboards.ts` (a test keeps them alike). One link per tool, only to a page the vendor's own docs or tool name, shown only for a tool the user has. The globe marks leaving the app; the box and arrow stays with Open Analytics.
+
 **Paths.** Use `providers::paths` (home, config, cache per OS), never `$HOME` directly: Windows has no `HOME`. OS credential stores go through `providers::secrets` (read-only). Cursor's database is read with the bundled SQLite (`rusqlite`), not a `sqlite3` binary.
 
 ## Accounting rules

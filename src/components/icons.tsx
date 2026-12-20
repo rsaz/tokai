@@ -93,6 +93,16 @@ export function ExternalIcon() {
   );
 }
 
+export function GlobeIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.75" />
+      <ellipse cx="8" cy="8" rx="2.5" ry="5.75" />
+      <path d="M2.25 8h11.5" />
+    </svg>
+  );
+}
+
 /** Tool marks as SVG path data, shared by the icons below and the tray rings (canvas). */
 export const LOGOS = {
   claude: {

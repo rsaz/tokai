@@ -3,9 +3,10 @@ import { createPanelFit } from "../lib/panelFit";
 import { panelTabSignal } from "../lib/panelTab";
 import { resetTitle } from "../lib/resetClock";
 import type { SourceId, UsageSnapshot } from "../lib/types";
-import { API_SEPARATE, noFiguresNote, resetCaption, staleLabel, unavailableNote, valueRows } from "../lib/usageRows";
+import { API_SEPARATE, noFiguresNote, resetCaption, unavailableNote, valueRows } from "../lib/usageRows";
 import { usageTone } from "../lib/usageTone";
 import { dragFromBar, setPanelPinned } from "../lib/windowMode";
+import AccountRow from "./AccountRow";
 import AppName from "./AppName";
 import { ChartIcon, CloseIcon, PinIcon, RefreshIcon, ToolIcon } from "./icons";
 import MeterRows, { type MeterRow } from "./MeterRows";
@@ -511,37 +512,7 @@ export default function QuickPanel(props: QuickPanelProps) {
       >
         <section class="panel__hero">
           <div class="panel__account">
-            <div class="panel__account-row">
-              <div class="panel__identity">
-                <Show when={identity().type && identity().option}>
-                  <span class="panel__identity-type">{identity().type}</span>
-                </Show>
-                <Show when={identity().option}>
-                  <span
-                    class={`panel__badge ${isProviderTab(source()) ? `panel__badge--${source()}` : "panel__badge--plan"}`}
-                  >
-                    {identity().option}
-                  </span>
-                </Show>
-                <Show when={identity().type && !identity().option}>
-                  <span
-                    class={`panel__badge ${identity().type === "API" ? "panel__badge--api" : "panel__badge--type"}`}
-                  >
-                    {identity().type}
-                  </span>
-                </Show>
-                <Show when={identity().hasApi}>
-                  <span class="panel__badge panel__badge--api">API</span>
-                </Show>
-              </div>
-              <Show when={staleLabel(tabProvider()?.fetchedAt, Date.now(), tabProvider()?.status === "error")}>
-                {(label) => (
-                  <span class="usage-stale" title="Live data could not be read; these are the last figures">
-                    {label()}
-                  </span>
-                )}
-              </Show>
-            </div>
+            <AccountRow source={source() as ProviderSource} identity={identity()} provider={tabProvider()} />
           </div>
 
           <Show when={!shown().missing} fallback={<p class="panel__empty">{shown().missingNote}</p>}>

@@ -3,10 +3,10 @@ import { resetTitle } from "../lib/resetClock";
 import type { ProviderUsage, SourceId, UsageLimit, UsageSnapshot } from "../lib/types";
 import { API_SEPARATE, staleLabel, unavailableNote, valueRows } from "../lib/usageRows";
 import { usageTone } from "../lib/usageTone";
+import CardHead from "./CardHead";
 import { ModelMark } from "./icons";
 import ProgressBar, { LimitBar } from "./ProgressBar";
 import ReportLink from "./ReportLink";
-import ToolWarning from "./ToolWarning";
 import UseFirstHint, { createUseFirst } from "./UseFirstHint";
 
 type ProviderSource = Exclude<SourceId, "all">;
@@ -203,17 +203,12 @@ export default function UsageCards(props: {
               const card = () => cardFor(source);
               return (
                 <section class={`usage-card${props.savedAt !== null ? " is-saved" : ""}`}>
-                  <button
-                    type="button"
-                    class="usage-card__head"
-                    data-first={useFirst().first?.source === source}
-                    title={`Open the ${card().name} tab`}
-                    onClick={() => props.onOpen(card().source)}
-                  >
-                    <span class="usage-card__name">{card().name}</span>
-                    <ToolWarning provider={props.snapshot.providers.find((p) => p.source === source)} />
-                    <ModelMark source={card().source} />
-                  </button>
+                  <CardHead
+                    card={card()}
+                    provider={props.snapshot.providers.find((p) => p.source === source)}
+                    first={useFirst().first?.source === source}
+                    onOpen={props.onOpen}
+                  />
                   <Show when={!card().checking} fallback={<CheckingBody name={TOOL_NAMES[source]} />}>
                     <div class={`usage-card__body${props.firstRun ? " usage-card__body--reveal" : ""}`}>
                       <Show when={card().identity.type || card().identity.option || card().stale}>

@@ -1,0 +1,35 @@
+import { Show } from "solid-js";
+import type { ProviderUsage, SourceId } from "../lib/types";
+import DashboardLink from "./DashboardLink";
+import { ModelMark } from "./icons";
+import ToolWarning from "./ToolWarning";
+
+type Tool = Exclude<SourceId, "all">;
+
+/** An All card's heading: the name opens the tool's tab, the globe its own page in the browser. */
+export default function CardHead(props: {
+  card: { source: Tool; name: string; checking: boolean };
+  provider: ProviderUsage | undefined;
+  /** The tool to use first: its name carries the "Use now" mark. */
+  first: boolean;
+  onOpen: (source: Tool) => void;
+}) {
+  return (
+    <div class="usage-card__top">
+      <button
+        type="button"
+        class="usage-card__head"
+        data-first={props.first}
+        title={`Open the ${props.card.name} tab`}
+        onClick={() => props.onOpen(props.card.source)}
+      >
+        <span class="usage-card__name">{props.card.name}</span>
+        <ToolWarning provider={props.provider} />
+        <ModelMark source={props.card.source} />
+      </button>
+      <Show when={!props.card.checking}>
+        <DashboardLink source={props.card.source} />
+      </Show>
+    </div>
+  );
+}
