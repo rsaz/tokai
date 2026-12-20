@@ -13,6 +13,7 @@ mod alerts;
 mod backdrop;
 mod checkup;
 mod commands;
+mod dashboards;
 mod mcp;
 mod omarchy_theme;
 mod pace;
@@ -258,7 +259,8 @@ pub fn run() {
             commands::update_install_kind,
             commands::get_omarchy_theme,
             commands::get_release_notes,
-            commands::open_release_page
+            commands::open_release_page,
+            commands::open_dashboard
         ])
         .setup(setup)
         .run(tauri::generate_context!());

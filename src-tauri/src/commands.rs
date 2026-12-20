@@ -302,3 +302,9 @@ pub(crate) async fn get_release_notes() -> Result<Vec<crate::update::ReleaseNote
 pub(crate) fn open_release_page(app: AppHandle, url: String) -> Result<(), String> {
     crate::update::open_page(&app, &url)
 }
+
+/// Opens a tool's own usage page in the browser, by the tool's name.
+#[tauri::command]
+pub(crate) fn open_dashboard(app: AppHandle, source: String) -> Result<(), String> {
+    crate::dashboards::open(&app, &source)
+}

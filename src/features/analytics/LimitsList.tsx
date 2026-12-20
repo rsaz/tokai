@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import DashboardLink from "../../components/DashboardLink";
 import { ModelMark } from "../../components/icons";
 import { projectLimit, runOutText } from "../../lib/burn";
 import { limitPace } from "../../lib/limitPace";
@@ -34,6 +35,7 @@ export function LimitsList(props: { providers: ProviderUsage[]; buckets?: HourBu
                 <span class="limits__plan">{provider.plan}</span>
               </Show>
               <Show when={staleLabel(provider.fetchedAt)}>{(label) => <span class="usage-stale">{label()}</span>}</Show>
+              <DashboardLink source={provider.source} />
             </div>
             <Show when={provider.status === "error" || (!provider.limits.length && !(provider.info ?? []).length)}>
               <p class="limits__note">{provider.note}</p>
