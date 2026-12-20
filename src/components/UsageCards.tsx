@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import { resetTitle } from "../lib/resetClock";
 import type { ProviderUsage, SourceId, UsageLimit, UsageSnapshot } from "../lib/types";
-import { API_SEPARATE, bottomRows, staleLabel, unavailableNote } from "../lib/usageRows";
+import { API_SEPARATE, staleLabel, unavailableNote, valueRows } from "../lib/usageRows";
 import { usageTone } from "../lib/usageTone";
 import { ModelMark } from "./icons";
 import ProgressBar, { LimitBar } from "./ProgressBar";
@@ -19,7 +20,7 @@ type Card = {
   limits: UsageLimit[];
   /** API spend sits beside the plan: a bar that fills once spend can be read. */
   api: { used: number | null; detail: string } | null;
-  info: { label: string; detail: string }[];
+  info: { label: string; detail: string; title?: string }[];
   /** Why the card has no rows. */
   note: string | null;
   /** "as of 12h ago" when the figures are old. */
@@ -51,6 +52,11 @@ function trailing(limit: UsageLimit): string {
   if (limit.detail) return compactDetail(limit.detail);
   if (!limit.resetsIn || limit.resetsIn === "n/a" || limit.resetsIn === "unknown") return "";
   return limit.resetsIn;
+}
+
+/** On hover: the row's own caption in full, then when the limit resets. */
+function rowTitle(limit: UsageLimit): string | undefined {
+  return [limit.detail, resetTitle(limit)].filter(Boolean).join("\n") || undefined;
 }
 
 /** "$200 included this month" -> "$200 incl.": the trailing column is narrow. */
@@ -96,7 +102,7 @@ export default function UsageCards(props: {
       const provider = props.snapshot.providers.find((p) => p.source === source);
       const identity = source === "claude" ? props.claudeIdentity : providerIdentity(provider);
       const limits = provider?.limits ?? [];
-      const info = bottomRows(provider?.info ?? []);
+      const info = valueRows(provider);
       const k = props.snapshot.kpis;
       const api =
         source === "claude"
@@ -236,7 +242,7 @@ export default function UsageCards(props: {
                       </Show>
                       <For each={card().limits}>
                         {(limit) => (
-                          <div class="usage-line" title={limit.detail ?? undefined}>
+                          <div class="usage-line" title={rowTitle(limit)}>
                             <span class="usage-line__label">{limit.label}</span>
                             <LimitBar limit={limit} />
                             <span class="usage-line__pct" style={{ color: percentColor(limit.usedPercent) }}>
@@ -252,7 +258,7 @@ export default function UsageCards(props: {
                       </Show>
                       <For each={card().info}>
                         {(row) => (
-                          <div class="usage-line usage-line--value">
+                          <div class="usage-line usage-line--value" title={row.title}>
                             <span class="usage-line__label">{row.label}</span>
                             <span class="usage-line__value">{row.detail}</span>
                           </div>

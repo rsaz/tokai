@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import { ModelMark } from "../../components/icons";
 import { projectLimit, runOutText } from "../../lib/burn";
 import { limitPace } from "../../lib/limitPace";
+import { expiryTitle, resetTitle } from "../../lib/resetClock";
 import { TOOL_NAMES } from "../../lib/sessions";
 import type { HourBucket, ProviderUsage, ResetGrant, SourceId, UsageLimit } from "../../lib/types";
 import { staleLabel } from "../../lib/usageRows";
@@ -78,7 +79,7 @@ function LimitMeter(props: { limit: UsageLimit; runOut: string | null }) {
         : `resets in ${props.limit.resetsIn}`
       : "";
   return (
-    <div class="limit">
+    <div class="limit" title={resetTitle(props.limit)}>
       <div class="limit__top">
         <span class="limit__label">{props.limit.label}</span>
         <span class="limit__pct">{props.limit.usedPercent}%</span>
@@ -125,7 +126,9 @@ function ResetMeter(props: { grant: ResetGrant }) {
         <span class="limit__label" title={props.grant.title}>
           Limit reset{props.grant.count > 1 ? ` ×${props.grant.count}` : ""}
         </span>
-        <span class="limit__pct">expires in {until(props.grant.expiresAt)}</span>
+        <span class="limit__pct" title={expiryTitle([props.grant])}>
+          expires in {until(props.grant.expiresAt)}
+        </span>
       </div>
       <Show when={spent() !== null}>
         <span

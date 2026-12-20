@@ -1,3 +1,4 @@
+import { expiryTitle } from "./resetClock.ts";
 import type { ProviderUsage, UsageSnapshot } from "./types";
 
 /** Value rows (no cap, no bar) sit in a bottom section; limit resets close it. */
@@ -5,6 +6,16 @@ export const RESETS_LABEL = "Limit resets";
 
 export function bottomRows<T extends { label: string }>(rows: readonly T[]): T[] {
   return [...rows.filter((row) => row.label !== RESETS_LABEL), ...rows.filter((row) => row.label === RESETS_LABEL)];
+}
+
+/** A tool's value rows in that order; hovering its limit resets says when the soonest expires (issue 155). */
+export function valueRows(
+  provider: ProviderUsage | undefined,
+  nowSecs = Date.now() / 1000,
+): { label: string; detail: string; title?: string }[] {
+  return bottomRows(provider?.info ?? []).map((row) =>
+    row.label === RESETS_LABEL ? { ...row, title: expiryTitle(provider?.resets, nowSecs) } : row,
+  );
 }
 
 /** What the API row says for providers whose API spend Tokai cannot read yet. */

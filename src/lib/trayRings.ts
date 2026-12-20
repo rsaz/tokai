@@ -1,5 +1,6 @@
 import { spanText, weeklyOf } from "./burn.ts";
 import { limitPace } from "./limitPace.ts";
+import { limitResetTime } from "./resetClock.ts";
 import { trayMainLimit } from "./trayStatus.ts";
 import type { ProviderUsage, UsageLimit, UsageSnapshot } from "./types.ts";
 import { type UsageLevel, usageLevel } from "./usageTone.ts";
@@ -115,31 +116,37 @@ function summaryOf(
   return `on budget (${share}, today's budget ${budget}%)`;
 }
 
-/** The menu's second line: "Weekly 62% · today's budget 43% · resets in 4d 2h". */
-function headOf(ring: UsageLimit, budget: number | null): string {
+/** "resets in 4d 2h · Fri 18:25": the countdown, then the clock when the time is known (issue 155). */
+function resetText(l: UsageLimit, now: number): string {
+  const time = limitResetTime(l, now);
+  return `resets in ${l.resetsIn}${time ? ` · ${time}` : ""}`;
+}
+
+/** The menu's second line: "Weekly 62% · today's budget 43% · resets in 4d 2h · Fri 18:25". */
+function headOf(ring: UsageLimit, budget: number | null, now: number): string {
   const parts = [`${ring.label} ${pct(ring.usedPercent)}`];
   if (budget !== null) parts.push(`today's budget ${budget}%`);
-  if (known(ring)) parts.push(`resets in ${ring.resetsIn}`);
+  if (known(ring)) parts.push(resetText(ring, now));
   return parts.join(" · ");
 }
 
 /**
- * "Weekly 62% · resets in 4d 2h", with the dot the panel's bar has (how full it is). `onPace`
- * says why a green ring sits above a fuller bar: "Weekly 85% · on pace · resets in 2h".
+ * "Weekly 62% · resets in 4d 2h · Fri 18:25", with the dot the panel's bar has (how full it is). `onPace`
+ * says why a green ring sits above a fuller bar: "Weekly 85% · on pace · resets in 2h · 18:25".
  */
-const limitRow = (l: UsageLimit, onPace = false) => ({
+const limitRow = (l: UsageLimit, now: number, onPace = false) => ({
   tone: usageLevel(l.usedPercent),
-  text: `${l.label} ${pct(l.usedPercent)}${onPace ? " · on pace" : ""}${known(l) ? ` · resets in ${l.resetsIn}` : ""}`,
+  text: `${l.label} ${pct(l.usedPercent)}${onPace ? " · on pace" : ""}${known(l) ? ` · ${resetText(l, now)}` : ""}`,
 });
 
 /** One tool's card: "Tokai: Codex alert" (or "Tokai: Codex"), its status, then its limits, main one first. */
-function tipOf(name: string, alert: boolean, tone: Tone, summary: string, limits: UsageLimit[]): TrayTip {
+function tipOf(name: string, alert: boolean, tone: Tone, summary: string, limits: UsageLimit[], now: number): TrayTip {
   const title = alert ? `Tokai: ${name} alert` : `Tokai: ${name}`;
   // The ring's limit comes first; its dot is the bar's color, which can be amber or red under a green ring.
   const onPace = (l: UsageLimit, i: number) => i === 0 && tone === "good" && usageLevel(l.usedPercent) !== "good";
   const rows = [
     { tone, text: summary.charAt(0).toUpperCase() + summary.slice(1) },
-    ...limits.map((l, i) => limitRow(l, onPace(l, i))),
+    ...limits.map((l, i) => limitRow(l, now, onPace(l, i))),
   ];
   const text = [`${tone === "good" ? "✅" : "⚠️"} ${title}`, ...rows.map((r) => `${DOT[r.tone]} ${r.text}`)].join("\n");
   return { title, alert, tone, rows, text };
@@ -182,8 +189,8 @@ export function trayRing(provider: ProviderUsage, now: number): TrayRing | null 
     alert,
     tone,
     summary,
-    lines: [`${DOT[tone]} ${provider.name}: ${summary}`, headOf(ring, budget), ...others],
-    tip: tipOf(provider.name, alert, tone, summary, [ring, ...rest]),
+    lines: [`${DOT[tone]} ${provider.name}: ${summary}`, headOf(ring, budget, now), ...others],
+    tip: tipOf(provider.name, alert, tone, summary, [ring, ...rest], now),
   };
 }
 
