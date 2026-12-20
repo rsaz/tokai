@@ -1,13 +1,7 @@
 /** The Analytics header's range picker and layout edit controls. */
 import { For } from "solid-js";
 import { LayoutIcon } from "../../components/icons";
-import type { RangeKey } from "../../lib/history";
-
-const RANGES: { id: RangeKey; label: string }[] = [
-  { id: "today", label: "Today" },
-  { id: "7d", label: "7D" },
-  { id: "30d", label: "30D" },
-];
+import { RANGES, type RangeKey } from "../../lib/historyRanges";
 
 export function RangePicker(props: { range: RangeKey; onRange: (range: RangeKey) => void }) {
   return (
@@ -19,6 +13,7 @@ export function RangePicker(props: { range: RangeKey; onRange: (range: RangeKey)
             class={`range__btn${props.range === item.id ? " is-active" : ""}`}
             type="button"
             aria-pressed={props.range === item.id}
+            title={`${item.text[0].toUpperCase()}${item.text.slice(1)}, by ${item.grain}`}
             onClick={() => props.onRange(item.id)}
           >
             {item.label}

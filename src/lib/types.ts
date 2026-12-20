@@ -126,6 +126,16 @@ export type HistorySource = {
   readAt?: number;
 };
 
+/** One finished local day of one tool and model, from Tokai's daily totals. */
+export type DayTotals = Pick<
+  HourBucket,
+  "source" | "model" | "input" | "output" | "cacheRead" | "cacheWrite" | "requests" | "timedOutput" | "timedMs"
+> & {
+  /** "2026-12-19" */
+  day: string;
+  cents?: number;
+};
+
 export type UsageHistory = {
   buckets: HourBucket[];
   sources: HistorySource[];

@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { ModelMark } from "../../components/icons";
-import { type Column, compact, type ModelRow, modelName } from "../../lib/history";
+import { compact, type ModelRow, modelName } from "../../lib/history";
+import type { Column } from "../../lib/historyColumns";
 import { TOOL_NAMES } from "../../lib/sessions";
 import { modelSpeed } from "../../lib/tokenSpeed";
 import type { SourceId } from "../../lib/types";
@@ -18,7 +19,7 @@ function niceMax(max: number): number {
   return 10 * power;
 }
 
-/** Stacked columns by source, one per hour or day. Hover or focus a column for its values. */
+/** Stacked columns by source, one per hour, day, week or month. Hover or focus a column for its values. */
 export function ColumnChart(props: { cols: Column[]; sources: ProviderSource[] }) {
   const [active, setActive] = createSignal<number | null>(null);
   const top = createMemo(() => niceMax(Math.max(0, ...props.cols.map((c) => c.total))));

@@ -6,11 +6,13 @@
 //! - OpenCode: assistant messages in `opencode.db` (SQLite, read-only)
 //! - Antigravity (agy): one SQLite file per conversation, protobuf rows
 //!
-//! Tokai stores no history of its own. Local logs are large (gigabytes for
-//! Claude Code), so each reader keeps a small index in Tokai's cache folder:
-//! how far it has read each file, plus the hourly totals so far. A refresh
-//! reads only the lines appended since. Buckets are hourly in UTC; the UI
-//! groups them into local days.
+//! Local logs are large (gigabytes for Claude Code), so each reader keeps a
+//! small index in Tokai's cache folder: how far it has read each file, plus the
+//! hourly totals so far. A refresh reads only the lines appended since. Buckets
+//! are hourly in UTC; the UI groups them into local days.
+//!
+//! The one thing Tokai keeps itself is daily totals for the long ranges
+//! (`daily.rs`), because Claude Code deletes its transcripts after 30 days.
 
 mod agents;
 mod agy;
@@ -18,7 +20,10 @@ mod claude;
 mod claude_line;
 mod codex;
 mod cursor;
+pub(crate) mod daily;
+mod index;
 mod leaks;
+pub(crate) mod older;
 mod opencode;
 mod pi;
 mod proto;
@@ -28,12 +33,13 @@ pub(crate) mod sqlite;
 mod stats;
 mod tail;
 
+use index::Scan;
 use tail::recent_jsonl;
 
 use std::collections::HashMap;
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{BufRead, BufReader, Seek, SeekFrom};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
@@ -124,20 +130,28 @@ pub(crate) struct UsageHistory {
 /// One read at a time: the readers update shared index files.
 static COLLECTING: Mutex<()> = Mutex::new(());
 
+/// Where the caller's range starts, and where the index readers' does. They
+/// always get the whole window: each forgets what is older than its `since`,
+/// so the burn alert's 8-day read used to cut days out of the 30-day charts.
+fn spans(days: u32, now: i64) -> (i64, i64) {
+    let back = |days: u32| now - i64::from(days) * 86_400 - 86_400;
+    (back(days.clamp(1, MAX_DAYS)), back(MAX_DAYS))
+}
+
 /// Read every source's history for the last `days` days (at most `MAX_DAYS`).
 pub(crate) fn collect(days: u32) -> UsageHistory {
     let _guard = COLLECTING
         .lock()
         .unwrap_or_else(|poison| poison.into_inner());
     let now = (now_unix_ms() / 1000) as i64;
-    let since = now - i64::from(days.clamp(1, MAX_DAYS)) * 86_400 - 86_400;
+    let (since, window) = spans(days, now);
 
     let (claude, codex, cursor, opencode, agy) = std::thread::scope(|scope| {
-        let claude = scope.spawn(|| claude::read(since, now));
-        let codex = scope.spawn(|| codex::read(since, now));
+        let claude = scope.spawn(|| claude::read(window, now, Scan::Resume));
+        let codex = scope.spawn(|| codex::read(window, now, Scan::Resume));
         let cursor = scope.spawn(|| cursor::read(since, now));
-        let opencode = scope.spawn(|| opencode::read(since, now));
-        let agy = scope.spawn(|| agy::read(since, now));
+        let opencode = scope.spawn(|| opencode::read(window, now, Scan::Resume));
+        let agy = scope.spawn(|| agy::read(window, now, Scan::Resume));
         let join = |name: &'static str, handle: std::thread::ScopedJoinHandle<'_, SourceRead>| {
             handle
                 .join()
@@ -156,6 +170,15 @@ pub(crate) fn collect(days: u32) -> UsageHistory {
     let mut sources = Vec::new();
     let mut files = Vec::new();
     for read in [claude, codex, cursor, opencode, agy] {
+        if matches!(read.status.status.as_str(), "ok" | "partial") {
+            let from = if read.status.source == "cursor" {
+                since
+            } else {
+                window
+            };
+            let owner = daily::Owner::new(&read.status.source, &read.account);
+            daily::record(&owner, &read.buckets, from, now);
+        }
         buckets.extend(read.buckets.into_iter().filter(|b| b.hour >= since));
         sources.push(read.status);
         files.extend(read.stats);
@@ -177,6 +200,8 @@ pub(crate) struct SourceRead {
     pub status: HistorySource,
     /// Per-session stats (Claude Code and Codex only).
     pub stats: Vec<stats::FileStats>,
+    /// Whose usage it is, where that is an account (Cursor, `cursor::account`).
+    pub account: String,
 }
 
 impl SourceRead {
@@ -184,6 +209,7 @@ impl SourceRead {
         Self {
             buckets,
             stats: Vec::new(),
+            account: String::new(),
             status: HistorySource {
                 source: source.into(),
                 status: "ok".into(),
@@ -196,6 +222,7 @@ impl SourceRead {
         Self {
             buckets: Vec::new(),
             stats: Vec::new(),
+            account: String::new(),
             status: HistorySource {
                 source: source.into(),
                 status: "not_set_up".into(),
@@ -208,6 +235,7 @@ impl SourceRead {
         Self {
             buckets: Vec::new(),
             stats: Vec::new(),
+            account: String::new(),
             status: HistorySource {
                 source: source.into(),
                 status: "error".into(),
@@ -306,46 +334,10 @@ pub(crate) fn read_new_lines(
     Ok(())
 }
 
-/// Index files live in Tokai's cache folder; a version bump rebuilds them.
-pub(crate) fn load_index<T: for<'de> Deserialize<'de> + Default>(name: &str, version: u32) -> T {
-    #[derive(Deserialize)]
-    struct Versioned {
-        version: u32,
-    }
-    let Some(path) = index_path(name) else {
-        return T::default();
-    };
-    let Ok(raw) = fs::read(&path) else {
-        return T::default();
-    };
-    match serde_json::from_slice::<Versioned>(&raw) {
-        Ok(v) if v.version == version => serde_json::from_slice(&raw).unwrap_or_default(),
-        _ => T::default(),
-    }
-}
-
-pub(crate) fn save_index<T: Serialize>(name: &str, index: &T) {
-    let Some(path) = index_path(name) else { return };
-    let Some(dir) = path.parent() else { return };
-    if fs::create_dir_all(dir).is_err() {
-        return;
-    }
-    // One temp file per process: the panel and `tokai --mcp` / `--json` can save at once.
-    let tmp = dir.join(format!(".{name}.{}.tmp", std::process::id()));
-    if let Ok(body) = serde_json::to_vec(index) {
-        if fs::write(&tmp, body).is_ok() {
-            let _ = fs::rename(&tmp, &path);
-        }
-    }
-}
-
-fn index_path(name: &str) -> Option<PathBuf> {
-    Some(crate::providers::paths::tokai_cache()?.join(format!("{name}.json")))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     /// Reads this machine's real logs: `TOKAI_LIVE_TESTS=1 cargo test --release live_history -- --nocapture`.
     #[test]
@@ -384,6 +376,15 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_short_read_leaves_the_index_its_whole_window() {
+        let now = 1_800_000_000;
+        let (since, window) = spans(8, now);
+        assert_eq!(since, now - 9 * 86_400);
+        assert_eq!(window, spans(MAX_DAYS, now).1);
+        assert_eq!(window, now - 32 * 86_400, "an 8-day read cut the index");
     }
 
     #[test]

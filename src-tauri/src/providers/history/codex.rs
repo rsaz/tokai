@@ -17,14 +17,13 @@ use super::speed::{self, CodexClock};
 use super::stats::FileStats;
 use super::tail::{has, lines};
 use super::{
-    add_to, load_index, read_new_lines, recent_jsonl, save_index, FileCursor, HourBucket,
-    SourceRead, Tokens, Totals,
+    add_to, read_new_lines, recent_jsonl, FileCursor, HourBucket, Scan, SourceRead, Tokens, Totals,
 };
 use crate::providers::timefmt::parse_iso_to_unix;
 
 const INDEX: &str = "history-codex";
-/// 4: file cursors carry session stats, so every log is read again once.
-const VERSION: u32 = 4;
+/// 5: a short read no longer cuts the index (#154), so what one cut is read again once.
+const VERSION: u32 = 5;
 
 #[derive(Default, Serialize, Deserialize)]
 struct Index {
@@ -158,14 +157,14 @@ pub(super) fn head(head: &[u8]) -> CodexHead {
     meta
 }
 
-pub(super) fn read(since: i64, _now: i64) -> SourceRead {
+pub(super) fn read(since: i64, _now: i64, mode: Scan) -> SourceRead {
     let Some(dir) = sessions_dir() else {
         return SourceRead::not_set_up("codex", "No Codex session logs on this machine.");
     };
-    let mut index: Index = load_index(INDEX, VERSION);
+    let mut index: Index = mode.load(INDEX, VERSION);
     index.version = VERSION;
     let (buckets, files) = scan(&dir, &mut index, since);
-    save_index(INDEX, &index);
+    mode.save(INDEX, &index);
     SourceRead {
         stats: file_stats(&index),
         ..SourceRead::ok("codex", buckets, format!("{files} sessions read"))

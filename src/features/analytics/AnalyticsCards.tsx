@@ -1,26 +1,24 @@
 import { type Accessor, For, type JSX, Show } from "solid-js";
-import {
-  type Column,
-  compact,
-  type ModelRow,
-  modelName,
-  type RangeKey,
-  type sum,
-  type weekGrid,
-} from "../../lib/history";
+import { compact, type ModelRow, modelName, type sum, type weekGrid } from "../../lib/history";
+import type { Column } from "../../lib/historyColumns";
+import { type RangeKey, rangeOf } from "../../lib/historyRanges";
 import { CARD_TITLES, type CardId, type Lane } from "../../lib/layout";
-import type { AnalyticsSection, ProviderUsage, SourceId, UsageHistory } from "../../lib/types";
+import type { AnalyticsSection, HourBucket, ProviderUsage, SourceId, UsageHistory } from "../../lib/types";
 import "../../styles/layout.css";
 import { ColumnChart, Heatmap, ModelsTable, ShareBar } from "./Charts";
 import { type CardDragHost, startCardDrag } from "./cardDrag";
 import { LimitsList } from "./LimitsList";
 import LiveCard from "./LiveView";
+import { type LongRange, LongRangeNote } from "./longRange";
 
 type ProviderSource = Exclude<SourceId, "all">;
 
 export type CardData = {
   range: Accessor<RangeKey>;
   rangeText: Accessor<string>;
+  long: LongRange;
+  /** The buckets in range, of the picked source. */
+  slice: Accessor<HourBucket[]>;
   totals: Accessor<ReturnType<typeof sum>>;
   models: Accessor<ModelRow[]>;
   cols: Accessor<Column[]>;
@@ -60,8 +58,11 @@ export function cardFor(card: CardId, d: CardData): JSX.Element {
     case "tokens":
       return (
         <section class="card">
-          <h2 class="card__title">{d.range() === "today" ? "Tokens by hour" : "Tokens by day"}</h2>
+          <h2 class="card__title">Tokens by {rangeOf(d.range()).grain}</h2>
           <ColumnChart cols={d.cols()} sources={d.shownSources()} />
+          <Show when={rangeOf(d.range()).long}>
+            <LongRangeNote long={d.long} range={d.range()} buckets={d.slice()} sources={d.shownSources()} />
+          </Show>
         </section>
       );
     case "share":
@@ -83,7 +84,8 @@ export function cardFor(card: CardId, d: CardData): JSX.Element {
     case "heatmap":
       return (
         <section class="card">
-          <h2 class="card__title">When you work</h2>
+          {/* Daily totals keep no hours, so a long range shows the widest one that has them. */}
+          <h2 class="card__title">When you work{rangeOf(d.range()).long ? ", last 30 days" : ""}</h2>
           <Heatmap grid={d.grid()} />
         </section>
       );

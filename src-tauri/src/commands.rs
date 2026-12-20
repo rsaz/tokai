@@ -170,6 +170,38 @@ pub(crate) async fn get_usage_history(
         .map_err(|e| format!("history read failed: {e}"))
 }
 
+/// Tokai's daily totals for the long ranges (`history::daily`), as kept now.
+#[tauri::command]
+pub(crate) async fn get_daily_totals() -> Result<Vec<providers::history::daily::DayRow>, String> {
+    tauri::async_runtime::spawn_blocking(providers::history::daily::rows)
+        .await
+        .map_err(|e| format!("daily totals read failed: {e}"))?
+}
+
+/// Reads each tool's records older than 30 days into the daily totals, once
+/// (`history::older`). Each step is sent as a `daily-totals-progress` event;
+/// returns the tools whose read failed or came back short.
+#[tauri::command]
+pub(crate) async fn fill_daily_totals(
+    app: AppHandle,
+) -> Result<Vec<providers::history::HistorySource>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        providers::history::older::fill(&|step| {
+            let _ = app.emit("daily-totals-progress", step);
+        })
+    })
+    .await
+    .map_err(|e| format!("older history read failed: {e}"))
+}
+
+/// Settings → Your data: forget Tokai's daily totals.
+#[tauri::command]
+pub(crate) async fn delete_daily_totals() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(providers::history::daily::delete)
+        .await
+        .map_err(|e| format!("daily totals not deleted: {e}"))?
+}
+
 /// Sessions with activity in the last half hour, read from the tail of each
 /// transcript (bounded reads; see `history::sessions`).
 #[tauri::command]
