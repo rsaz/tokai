@@ -3,6 +3,7 @@
  * Run: `node src/lib/trayRings.check.ts` (Node 22.18+ strips the types).
  */
 
+import { resetTime } from "./resetClock.ts";
 import { dayBudget, trayRing, trayRings } from "./trayRings.ts";
 import type { ProviderUsage, UsageLimit, UsageSnapshot } from "./types.ts";
 
@@ -16,6 +17,8 @@ const WEEK = 7 * DAY;
 // Local noon, so "end of today" is 12 hours away in any timezone.
 const noon = new Date(2026, 11, 10, 12, 0, 0).getTime() / 1000;
 const midnight = noon + DAY / 2;
+/** The clock text of a reset `secs` after tonight's midnight, in this computer's locale (issue 155). */
+const at = (secs: number) => resetTime(midnight + secs, noon);
 
 /** A limit whose window started `daysIn` days before tonight's midnight. */
 function limit(label: string, used: number, daysIn: number, windowSecs = WEEK): UsageLimit {
@@ -38,7 +41,10 @@ assert(dayBudget(limit("5-hour", 10, 0.1, 5 * 3600), noon) === null, "a 5-hour w
   assert(r?.used === 30 && r.budget === 43 && !r.alert, `under budget: ${JSON.stringify(r)}`);
   assert(r?.tone === "good" && r.summary === "on budget (Weekly 30%, today's budget 43%)", `summary: ${r?.summary}`);
   assert(r?.lines[0] === "🟢 Claude: on budget (Weekly 30%, today's budget 43%)", `first menu line: ${r?.lines[0]}`);
-  assert(r?.lines[1] === "Weekly 30% · today's budget 43% · resets in 4d 12h", `head line: ${r?.lines[1]}`);
+  assert(
+    r?.lines[1] === `Weekly 30% · today's budget 43% · resets in 4d 12h · ${at(WEEK - 3 * DAY)}`,
+    `head line: ${r?.lines[1]}`,
+  );
   assert(r?.lines[2] === "5-hour 70%", `other limits follow: ${r?.lines[2]}`);
 }
 
@@ -53,12 +59,16 @@ assert(dayBudget(limit("5-hour", 10, 0.1, 5 * 3600), noon) === null, "a 5-hour w
   assert(late?.tone === "good" && !late.alert, `90% on day 7 is on pace: ${JSON.stringify(late)}`);
   // Its card row keeps the bar's red dot and says why the ring is green.
   assert(
-    late?.tip.rows[1].tone === "bad" && late.tip.rows[1].text === "Weekly limit 90% · on pace · resets in 4d 12h",
+    late?.tip.rows[1].tone === "bad" &&
+      late.tip.rows[1].text === `Weekly limit 90% · on pace · resets in 4d 12h · ${at(0)}`,
     `late card row: ${JSON.stringify(late?.tip.rows[1])}`,
   );
   // A green ring above a green bar needs no note.
   const calm = trayRing(tool("codex", "Codex", [limit("Weekly limit", 30, 3)]), noon);
-  assert(calm?.tip.rows[1].text === "Weekly limit 30% · resets in 4d 12h", `calm row: ${calm?.tip.rows[1].text}`);
+  assert(
+    calm?.tip.rows[1].text === `Weekly limit 30% · resets in 4d 12h · ${at(WEEK - 3 * DAY)}`,
+    `calm row: ${calm?.tip.rows[1].text}`,
+  );
   // Under pace and past half: green (the old fill rule made it amber).
   assert(toneAt(30) === "good", `30% on day 3: ${toneAt(30)}`);
   const half = trayRing(tool("claude", "Claude", [limit("Weekly", 64, 4.9)]), noon);
@@ -147,12 +157,12 @@ assert(dayBudget(limit("5-hour", 10, 0.1, 5 * 3600), noon) === null, "a 5-hour w
   assert(ok.tip.title === "Tokai: Claude" && !ok.tip.alert, `calm card: ${ok.tip.title}`);
   assert(
     over.tip.text ===
-      "⚠️ Tokai: Codex\n🟡 Over today's budget (Weekly limit 60%, today's budget 43%)\n🟡 Weekly limit 60% · resets in 4d 12h",
+      `⚠️ Tokai: Codex\n🟡 Over today's budget (Weekly limit 60%, today's budget 43%)\n🟡 Weekly limit 60% · resets in 4d 12h · ${at(WEEK - 3 * DAY)}`,
     `over text: ${JSON.stringify(over.tip.text)}`,
   );
   assert(
     ok.tip.rows.map((r) => `${r.tone} ${r.text}`).join(" | ") ===
-      "good On budget (Weekly 10%, today's budget 43%) | good Weekly 10% · resets in 4d 12h | bad 5-hour 85% · resets in 4d 12h",
+      `good On budget (Weekly 10%, today's budget 43%) | good Weekly 10% · resets in 4d 12h · ${at(WEEK - 3 * DAY)} | bad 5-hour 85% · resets in 4d 12h · ${at(5 * 3600 - 0.1 * DAY)}`,
     `rows: ${JSON.stringify(ok.tip.rows)}`,
   );
 }
