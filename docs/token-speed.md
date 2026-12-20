@@ -19,7 +19,7 @@ tells you what you get for it, and when that changes:
   the share of your limit it is using.
 
 Speed is read from the tools' own logs, like every other Tokai figure. Tokai
-never calls a model to measure it and keeps no history of its own.
+never calls a model to measure it.
 
 ## What the number means
 

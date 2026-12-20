@@ -86,7 +86,8 @@ A compact panel at the corner of your screen with one card per tool: every limit
 - **Even pace at a glance.** Every limit bar with a known window has a small mark where an even pace would be right now: a fill past it is ahead of pace.
 - **Tabs only for what you use.** All, plus one tab per tool you have. With many tools, the unselected tabs shrink to their logo.
 - **The version you run** sits beside the name in the header, here and in Analytics.
-- **Opens instantly.** It shows the last figures while it refreshes, then updates them. Refresh every 1, 2, 5, 10 or 30 minutes, or on demand; it also reads again a few seconds after any limit resets, and the "resets in" countdowns tick between reads.
+- **Opens instantly.** It shows the last figures while it refreshes, then updates them. Refresh every 1, 2, 5, 10 or 30 minutes, or on demand; it also reads again a few seconds after any limit resets, and the "resets in" countdowns tick between reads. Hover one for the time on your clock: "Resets in 2d 4h · Fri 18:25".
+- **One click to the tool's own page.** The globe on a card or tab opens that tool's usage page in your browser, where you buy credits or use a reset.
 - **Pin** keeps it above other windows; unpinned, it tucks away when you click elsewhere. On Hyprland, Sway and other desktops where focus follows the mouse, it waits until the pointer has been over it, so crossing another window on the way does not close it. The panel Tokai opens when it starts waits for the pointer on every desktop, so a desktop that finishes starting after Tokai does not hide it before you have seen it.
 - **First launch** fills in tool by tool as Tokai finds each one. Tools you do not have never clutter the panel; **Analytics → Sources** shows how to connect them.
 
@@ -96,14 +97,14 @@ A compact panel at the corner of your screen with one card per tool: every limit
 
 ### Analytics
 
-Open Analytics from the panel for the bigger picture, for today, 7 or 30 days, per tool or all together.
+Open Analytics from the panel for the bigger picture, from today to the last 24 months, per tool or all together.
 
 Analytics is a normal window: resize it, or use the minimize, maximize and close buttons at its top right. **Ctrl/Cmd +**, **−** and **0** zoom it (kept for next time), and **F11** toggles full screen. In a narrow window the sidebar folds into a **Sources & views** button. The sidebar and chart legends list the tools you have; tools that are not set up sit at the bottom, muted, and open **Sources** with their setup step. **Share Tokai**, at the foot of the sidebar and on the share button beside the panel's **Open Analytics…**, copies the install link, a short message for a chat, or a prompt that has a coding agent install Tokai: it only copies text, nothing is sent.
 
 <table>
   <tr>
-    <td width="50%"><strong>Usage</strong>: tokens by day or hour, share by tool, top models, when you work, and your live limits.</td>
-    <td width="50%"><strong>Live</strong>: burn rate against the sustainable pace, a quota chart with a "Now" line and a run-out projection for every weekly limit and each of Cursor's limits (from the meter alone, each in its own color; with Cursor picked, one small chart per reset schedule, the monthly pools together and Grok Bot weekly on its own week; with All Sources picked, Cursor's weekly limit joins the chart and its monthly ones are named under it), and the sessions active in the last 30 minutes. Sessions are flagged when their context is over target (Claude 400k, Codex 300k, OpenCode 128k, Antigravity 256k), they run 12 hours or more, they read 100+ files and logs themselves, get 50+ wakeups, or run 200+ turns per prompt; click a flag to copy a fix prompt. Each session shows its context beside the speed of its newest turn (such as 206K · 48 t/s, end to end, faded once idle 2 minutes), lists its subagents and their models, and can be renamed; a chart shows the most sessions you ran at once each day.</td>
+    <td width="50%"><strong>Usage</strong>: tokens by hour or day, by week over 90 days or 12 months, by month over 24; share by tool, top models, when you work, and your live limits.</td>
+    <td width="50%"><strong>Live</strong>: burn rate against the sustainable pace, a quota chart with a "Now" line and a run-out projection for every weekly limit and each of Cursor's limits (from the meter alone, each in its own color; with Cursor picked, one small chart per reset schedule, the monthly pools together and Grok Bot weekly on its own week; with All Sources picked, Cursor's weekly limit joins the chart and its monthly ones are named under it), and the sessions active in the last 30 minutes. Sessions are flagged when their context is over target (Claude 400k, Codex 300k, OpenCode 128k, Antigravity 256k), they run 12 hours or more, they read 100+ files and logs themselves, get 50+ wakeups, or run 200+ turns per prompt; click a flag to copy a fix prompt. Each session shows its context beside the speed of its newest turn (such as 206K · 48 t/s, end to end, faded once idle 2 minutes), lists its subagents and their models, and can be renamed; its burn share includes the Claude Code subagents it started; a chart shows the most sessions you ran at once each day.</td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/analytics.png" alt="Analytics, Usage view"></td>
@@ -209,7 +210,8 @@ Tokai is built to be safe to leave running:
 - **Changes settings only when you ask.** Auto Fix is the one feature that writes another tool's file: Claude Code's `settings.json` and Codex's `config.toml`, only after you click **Back up and apply**, and only after copying each file to `<file>.tokai-backup`.
 - **Local.** Token history is read from files on your computer. Nothing is uploaded, and there is no Tokai server, account, analytics or telemetry. How many people use Tokai is read only from what GitHub already records (downloads, update checks, stars), on the public [Numbers page](https://rsaz.github.io/tokai/numbers/). The website (not the app) counts visits with GoatCounter, without cookies.
 - **Only the tools' own services.** The only network requests go to each tool's own usage service, the same one the tool uses to show you its limits. Two exceptions are opt-in. With the *Reset announced* or *Announced reset soon* alerts on, Tokai reads the public feed at [agentresets.com](https://agentresets.com/api/v1/resets.json) every 5 minutes; that request carries no sign-in and nothing about you. If you switch on ntfy or Telegram, alert texts also go to the server you chose. If you paste a Claude Console Admin key (Settings → Claude Console spend), Tokai reads this month's Console spend from Anthropic's Cost Analytics with it. For its own updates, Tokai reads the public `latest.json` on its GitHub releases (at launch and every 6 hours, unless you turn that off in **Settings → Updates**) and the release notes from GitHub's public API when What's new or the update card shows them; neither request carries anything about you.
-- **Its own files** are settings, the last figures and a history index, in Tokai's cache and config folders. A Console Admin key you paste is kept in its own file there, readable only by you (`console-admin-key`); **Remove** in Settings deletes it. Deleting them is safe; Tokai rebuilds them.
+- **Its own files** are the last figures and a history index in Tokai's cache folder, which are safe to delete because Tokai rebuilds them, and in its config folder your settings, daily token totals and, if you paste one, a Console Admin key (`console-admin-key`, readable only by you; **Remove** in Settings deletes it).
+- **Daily totals stay on your computer.** Claude Code deletes its own logs after 30 days, so for the long charts Tokai saves one line per day, tool and model: token and request counts, with no prompts, files or project names. It keeps at most 24 months in `daily-totals.json`, readable only by you. Delete it in **Settings → Your data**; Claude Code days its own logs no longer hold cannot be counted again.
 
 Where each sign-in and log is read on Linux, macOS and Windows: [docs/platforms.md](docs/platforms.md).
 
@@ -217,7 +219,7 @@ Where each sign-in and log is read on Linux, macOS and Windows: [docs/platforms.
 
 - **macOS asks to use a Keychain item** on the first read of Claude Code's sign-in. Choose **Always Allow**.
 - **A tool does not show up.** Open it once and sign in, then press **Refresh**, or check **Analytics → Sources** for the exact step.
-- **Analytics is slow the first time.** Tokai reads the last 30 days of transcripts once (a few seconds for gigabytes of logs), then only what was added since.
+- **Analytics is slow the first time.** Tokai reads the last 30 days of transcripts once (a few seconds for gigabytes of logs), then only what was added since. The first time you pick 90D, 12M or 24M it also reads each tool's older records once, in the background, with its progress under the chart.
 - **Undo an Auto Fix.** Copy the `.tokai-backup` file back over the original.
 - **No tray icon on GNOME.** Install or enable the AppIndicator extension; Tokai switches to the tray without a restart.
 - **A keyboard shortcut** (`Ctrl+Shift+U`) toggles the panel where the desktop allows app shortcuts. On GNOME Wayland, add a custom shortcut in Settings that runs `tokai --toggle`.
