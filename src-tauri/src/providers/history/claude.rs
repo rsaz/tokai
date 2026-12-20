@@ -12,8 +12,9 @@ use super::claude_line::{reply_of, ClaudeLine, Reply};
 use super::leaks::{ClaudeScan, Leaks};
 use super::sessions::project_name;
 use super::speed::{self, ClaudeClock, Closed};
+use super::spent::subagent_logs;
 use super::stats::FileStats;
-use super::tail::has;
+use super::tail::{has, modified};
 use super::{add_to, read_new_lines, recent_jsonl, FileCursor, Scan, SourceRead, Totals};
 use serde::{Deserialize, Serialize};
 
@@ -69,6 +70,28 @@ fn roots_from(
         .into_iter()
         .filter(|r| r.is_dir())
         .filter(|r| seen.insert(std::fs::canonicalize(r).unwrap_or_else(|_| r.clone())))
+        .collect()
+}
+
+/// Sessions written to since `since`, by their own log or a subagent's. The
+/// subagents' logs sit in nested folders and belong to their session.
+pub(super) fn session_files(since: i64) -> Vec<PathBuf> {
+    let projects = roots()
+        .into_iter()
+        .filter_map(|r| std::fs::read_dir(r).ok());
+    let files = projects
+        .flatten()
+        .flatten()
+        .filter_map(|project| std::fs::read_dir(project.path()).ok());
+    files
+        .flatten()
+        .flatten()
+        .filter(|file| file.path().extension().is_some_and(|e| e == "jsonl"))
+        .filter(|file| {
+            modified(file).is_some_and(|m| m >= since)
+                || !subagent_logs(&file.path(), since).is_empty()
+        })
+        .map(|file| file.path())
         .collect()
 }
 

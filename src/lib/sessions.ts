@@ -1,4 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
+import { compact } from "./history.ts";
 import type { ActiveSession, SourceId } from "./types";
 
 /** Longest a read may take before the card shows an error. The reader has its own, shorter deadline. */
@@ -51,4 +52,15 @@ export const TOOL_NAMES: Record<ActiveSession["source"], string> = {
 /** The sessions of the tool picked in Analytics' sidebar, or all of them. */
 export function sessionsFor(sessions: ActiveSession[], source: SourceId): ActiveSession[] {
   return source === "all" ? sessions : sessions.filter((s) => s.source === source);
+}
+
+/**
+ * What a row's burn share counts, for its tooltip. Claude Code's subagents have
+ * no row of their own, so their tokens are in their session's (issue 136);
+ * Codex's have one and count there.
+ */
+export function shareTitle(s: ActiveSession): string {
+  const own = `${compact(s.hourTokens)} tokens in the last hour`;
+  if (!s.subagentCount) return own;
+  return s.source === "claude" ? `${own}, its subagents included` : `${own}. Its subagents count on their own rows.`;
 }

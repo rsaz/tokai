@@ -29,6 +29,7 @@ mod pi;
 mod proto;
 mod session_codex;
 mod speed;
+mod spent;
 pub(crate) mod sqlite;
 mod stats;
 mod tail;

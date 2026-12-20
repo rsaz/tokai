@@ -47,7 +47,7 @@ src-tauri/src/providers/
     claude_line.rs     #   one typed parse per transcript line (tokens, project, leak counts); tool inputs other than a shell command are skipped, never built
     codex.rs           #   Codex session logs, deltas of running totals
     cursor.rs          #   Cursor dashboard usage events
-    sessions.rs        #   get_active_sessions: one row per source in SOURCES; Claude/Codex bounded head/tail reads of recent transcripts, OpenCode/agy read-only SQLite queries limited to the last 30 minutes (their readers sit in opencode.rs and agy.rs)
+    sessions.rs        #   get_active_sessions: one row per source in SOURCES; Claude/Codex bounded head/tail reads of recent transcripts (4 MB, or back to the start of the last hour, at most 64 MB: `tail::read_back_to`), OpenCode/agy read-only SQLite queries limited to the last 30 minutes (their readers sit in opencode.rs and agy.rs)
     opencode.rs        #   OpenCode assistant messages (opencode.db, read-only)
     pi.rs              #   OpenCode Go/Zen replies made through pi/leanpi (~/.pi/agent/sessions), each reply once by response id
     agy.rs             #   Antigravity conversations (SQLite + protobuf, resumed by row)
@@ -56,6 +56,7 @@ src-tauri/src/providers/
     leaks.rs           #   per-session leak counts (caller reads, wakeups, turns, prompts) from the same tail read
     session_codex.rs   #   get_active_sessions' Codex row: head/tail read of a Codex session log
     speed.rs           #   token speed (#101, docs/token-speed.md): turns from prompt/tool result to the reply's last output (Claude by reply id, Codex closed by token_count but never timed to it, OpenCode time.created->completed); < 20 tokens or <= 0.1 s left out; Live fields on ActiveSession, timedOutput/timedMs on HourBucket
+    spent.rs           #   a Claude session's last-hour tokens, its subagents' included (#136), and the session counts as active while one works: burn share, burn-spike alert, usage_report; Codex and OpenCode subagents have their own rows, never added twice
     agents.rs          #   subagents of active sessions: Claude <session>/subagents, Codex parent_thread_id
     stats.rs           #   per-session stats on each history file cursor: active slots (agent peaks) and lifetime leak counts (Checkup ranking)
 ```

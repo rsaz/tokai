@@ -60,7 +60,7 @@ export type ActiveSession = {
   /** First and last event, unix seconds. */
   startedAt: number;
   lastAt: number;
-  /** Fresh tokens (input, output, cache writes) of the last hour. */
+  /** Fresh tokens (input, output, cache writes) of the last hour, a Claude session's subagents included. */
   hourTokens: number;
   /** Input and cache tokens of the last turn: how full the context is. */
   contextTokens: number;
@@ -72,7 +72,7 @@ export type ActiveSession = {
   lastTurnAt?: number;
   /** All timed output over all timed time, in the part of the log read. */
   recentTokS?: number;
-  /** Fresh tokens per minute over the last 5 minutes. */
+  /** Fresh tokens per minute over the last 5 minutes, counted as `hourTokens` is. */
   burnPerMin?: number;
   /** Leak counts over the recent part of the transcript (OpenCode and Antigravity report 0). */
   reads: number;

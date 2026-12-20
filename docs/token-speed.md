@@ -150,7 +150,8 @@ speed**, such as `206K · 48 t/s`. Hover it for:
 - **Last turn**: speed, output tokens and time of the newest timed turn.
 - **Recent average**: Σ output ÷ Σ time over the timed turns in the part of
   the log read (the last 4 MB), so "recent", not the whole session.
-- **Last 5 minutes**: fresh tokens (input, output, cache writes) per minute.
+- **Last 5 minutes**: fresh tokens (input, output, cache writes) per minute,
+  a Claude Code session's subagents included.
 
 **Analytics → Models**: an **Avg tok/s** column, all timed output over all
 timed time for each model in the range. Hover it for the totals behind it.
@@ -166,9 +167,12 @@ timed time for each model in the range. Hover it for the totals behind it.
 - Speed and burn are separate: a fast model with a large context can burn a
   limit faster than a slow one.
 
-## Not yet
+## Subagents
 
-Subagent rollups (a parent row's tokens per minute including its workers,
-and per-worker speed) need a tail read of every worker's log on each Live
-refresh. They are planned as a second step once these figures have proven
-themselves.
+The **last 5 minutes** figure and the burn share beside it include a Claude
+Code session's subagents (#136): their logs sit under the session's and they
+get no row of their own. Codex and OpenCode subagents have their own rows and
+count there.
+
+Speed itself is always the session's own. Tokai shows no tok/s per subagent:
+most have finished before anyone could act on it.
