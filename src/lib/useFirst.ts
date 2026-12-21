@@ -207,38 +207,36 @@ export function useFirstPlan(providers: ProviderUsage[], now: number): UseFirstP
   return { order, next: back ? { kind: "back", item: back } : null };
 }
 
-/** "8% left · resets in 2d 3h" */
-export function useFirstDetail(item: UseFirst, now: number): string {
-  return `${item.leftNow}% left · resets in ${spanText(item.resetsAt - now)}`;
-}
-
-/** The hint's second line: which limit, its caveat, then what comes next. */
+/**
+ * The hint's second line, what comes next and nothing else (issue 166): "Next: Codex",
+ * or, with no other tool usable now, when a spent one comes back: "Next: Codex, back in 2h".
+ * The limit's figures stay on the cards; its label and any side-pool caveat are in the tooltip.
+ */
 export function useFirstNext(plan: UseFirstPlan, now: number): string | null {
-  const first = plan.order[0];
-  if (!first) return null;
-  const parts: string[] = [first.label];
-  const c = first.caveat;
-  if (c) {
-    const when = c.resetsAt ? `, resets in ${spanText(c.resetsAt - now)}` : "";
-    parts.push(c.usedPercent >= 100 ? `${c.label} full${when}` : `${c.label} at ${Math.round(c.usedPercent)}%`);
-  }
   const next = plan.next;
-  if (next?.kind === "tool") parts.push(`Next: ${next.item.name}`);
+  if (next?.kind === "tool") return `Next: ${next.item.name}`;
   if (next?.kind === "back") {
-    const when = next.item.backAt ? ` in ${spanText(next.item.backAt - now)}` : " after its reset";
-    parts.push(`Next: ${next.item.name}${when}`);
+    const when = next.item.backAt ? `back in ${spanText(next.item.backAt - now)}` : "back after its reset";
+    return `Next: ${next.item.name}, ${when}`;
   }
-  return parts.join(" · ");
+  return null;
 }
 
-/** The hint's tooltip: the limit's own figures, then the estimate, labeled as one. */
+/** "Grok Bot weekly is full, resets in 3h 0m." or "Gemini weekly is at 92%." */
+function caveatText(c: Caveat, now: number): string {
+  if (c.usedPercent < 100) return `${c.label} is at ${Math.round(c.usedPercent)}%.`;
+  return c.resetsAt ? `${c.label} is full, resets in ${spanText(c.resetsAt - now)}.` : `${c.label} is full.`;
+}
+
+/** The hint's tooltip: the limit's own figures, a nearly full side pool, then the estimate, labeled as one. */
 export function useFirstTitle(item: UseFirst, now: number): string {
+  const caveat = item.caveat ? ` ${caveatText(item.caveat, now)}` : "";
   const pace =
     item.leftAtReset > 0
       ? `At its average pace so far (estimated), about ${item.leftAtReset}% would go unused at reset.`
       : "At its average pace so far (estimated), it runs out before it resets.";
   return (
-    `${item.name} · ${item.label}: ${item.usedPercent}% used, resets in ${spanText(item.resetsAt - now)}. ` +
+    `${item.name} · ${item.label}: ${item.usedPercent}% used, resets in ${spanText(item.resetsAt - now)}.${caveat} ` +
     `${pace} Open Analytics → Limits for every limit.`
   );
 }
