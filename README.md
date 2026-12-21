@@ -81,12 +81,12 @@ The **[guide](https://rsaz.github.io/tokai/docs/)** explains every screen, every
 
 A compact panel at the corner of your screen with one card per tool: every limit on one line (bar, percent, reset time), the plan you are on, banked limit resets and when they expire.
 
-- **Use … now.** With two or more tools, a line above the cards names the one to spend now: it has room on its main limit (weekly, or the plan's monthly pools on Cursor), and among limits resetting within a week the soonest reset comes first. A second line names that limit, a nearly full side limit ("Grok Bot weekly full, resets in 3h") and what to use next, or when a spent tool comes back. A full side pool such as Grok Bot weekly never hides the whole tool. Its card is marked **Use now**; click the line for **Analytics → Limits**. Tools at 100% now or failing to refresh are never suggested.
+- **Use … now.** With two or more tools, a line above the cards names the one to spend now: it has room on its main limit (weekly, or the plan's monthly pools on Cursor), and among limits resetting within a week the soonest reset comes first. A second line says what to use next ("Next: Codex"), or when a spent tool comes back ("Next: Codex, back in 2h"). The figures are on the cards; hover the line for that limit's figures, a nearly full side limit ("Grok Bot weekly is full, resets in 3h") and an estimate of what would go unused. A full side pool such as Grok Bot weekly never hides the whole tool. Its card is marked **Use now**; click the line for **Analytics → Limits**. Tools at 100% now or failing to refresh are never suggested.
 - **Limit reached.** A tool that cannot be used right now (its main limit or a whole-tool limit is spent) says so beside its name, with when usage is available again on your clock when the reset is known: "back at 18:25" later today, "back Fri 18:25" within the week, "back Dec 29" further out. A full side pool never does.
 - **Even pace at a glance.** Every limit bar with a known window has a small mark where an even pace would be right now: a fill past it is ahead of pace.
 - **Tabs only for what you use.** All, plus one tab per tool you have. With many tools, the unselected tabs shrink to their logo.
 - **The version you run** sits beside the name in the header, here and in Analytics.
-- **Opens instantly.** It shows the last figures while it refreshes, then updates them. Refresh every 1, 2, 5, 10 or 30 minutes, or on demand; it also reads again a few seconds after any limit resets, and the "resets in" countdowns tick between reads. Hover one for the time on your clock: "Resets in 2d 4h · Fri 18:25".
+- **Opens instantly.** It shows the last figures while it refreshes, then updates them. Refresh every 1, 2, 5, 10 or 30 minutes, or on demand; it also reads again a few seconds after any limit resets, and the "resets in" countdowns tick between reads. Hover one and the time on your clock shows at once, just above the row: "Resets in 2d 4h · Fri 18:25".
 - **One click to the tool's own page.** The globe on a card or tab opens that tool's usage page in your browser, where you buy credits or use a reset.
 - **Pin** keeps it above other windows; unpinned, it tucks away when you click elsewhere. On Hyprland, Sway and other desktops where focus follows the mouse, it waits until the pointer has been over it, so crossing another window on the way does not close it. The panel Tokai opens when it starts waits for the pointer on every desktop, so a desktop that finishes starting after Tokai does not hide it before you have seen it.
 - **First launch** fills in tool by tool as Tokai finds each one. Tools you do not have never clutter the panel; **Analytics → Sources** shows how to connect them.
@@ -200,7 +200,7 @@ Ten themes (Tokyo Night, Catppuccin Mocha, Dracula, Nord, One Dark, Gruvbox Dark
 | **OpenCode** | OpenCode Go's 5-hour, weekly and monthly meters | OpenCode's database on your computer |
 | **Antigravity** | Weekly limits on a Google AI plan, from agy's own `/usage` | Antigravity's conversation files on your computer |
 
-Sign in to a tool and it appears on the next refresh. **Analytics → Sources** shows what Tokai reads for each tool and how to connect the ones it did not find.
+Sign in to a tool and it appears on the next refresh. **Analytics → Sources** shows what Tokai reads for each tool and how to connect the ones it did not find, with each tool's sign-in command (such as `codex login`) ready to copy.
 
 ## Privacy
 
