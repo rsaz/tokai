@@ -26,7 +26,7 @@ export default function ToolWarning(props: { provider: ProviderUsage | undefined
   return (
     <Show when={flag()}>
       {(f) => (
-        <span class="tool-flag" title={f().title}>
+        <span class="tool-flag" data-tip={f().title}>
           {f().back ? `Limit reached · ${f().back}` : "Limit reached"}
         </span>
       )}
