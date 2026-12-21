@@ -36,32 +36,17 @@
   min-width: 0;
 }
 
-.use-first__row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-
 .use-first__lead {
-  white-space: nowrap;
-}
-
-/* "Grok Bot weekly full, resets in 3h · Next: Claude" */
-.use-first__next {
   overflow: hidden;
-  color: var(--tokai-muted);
-  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.use-first__detail {
-  flex: 1;
-  min-width: 0;
+/* "Next: Claude", or "Next: Codex, back in 2h" */
+.use-first__next {
   overflow: hidden;
   color: var(--tokai-muted);
-  text-align: right;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

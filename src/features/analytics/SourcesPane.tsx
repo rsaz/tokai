@@ -5,10 +5,11 @@ import ReportLink from "../../components/ReportLink";
 import { consoleKeyHint } from "../../lib/consoleKey";
 import { SOURCE_ORDER } from "../../lib/history";
 import { stateText } from "../../lib/reportIssue";
-import type { ProviderUsage, SourceId, UsageHistory, UsageSnapshot } from "../../lib/types";
+import { CONNECT_STEPS, type ProviderSource } from "../../lib/setupSteps";
+import type { ProviderUsage, UsageHistory, UsageSnapshot } from "../../lib/types";
 import { sourceStatus } from "../../lib/usageRows";
+import SignInCommand from "./SignInCommand";
 
-type ProviderSource = Exclude<SourceId, "all">;
 type Os = "mac" | "windows" | "linux";
 
 function detectOs(): Os {
@@ -89,34 +90,6 @@ const LIMITS_FROM: Record<ProviderSource, string> = {
   cursor: "Cursor's dashboard service, the numbers cursor.com/dashboard shows",
   opencode: "OpenCode Go's usage service, the 5-hour, weekly and monthly meters of your OpenCode Go plan",
   agy: "agy's own /usage, the weekly limits of your Google AI plan (asked at most every 5 minutes, no model call)",
-};
-
-const CONNECT_STEPS: Record<ProviderSource, string[]> = {
-  claude: [
-    "Install Claude Code, or the Claude app.",
-    "Run claude in a terminal and sign in (/login), or open the Claude app and sign in.",
-    "Tokai picks it up on the next refresh.",
-  ],
-  codex: [
-    "Install Codex (on Windows it may run inside WSL; keep WSL started).",
-    "Run codex login and sign in with ChatGPT.",
-    "Tokai picks it up on the next refresh.",
-  ],
-  cursor: [
-    "Install Cursor, or the Cursor CLI (agent).",
-    "Open Cursor and sign in, or run agent login.",
-    "Tokai picks it up on the next refresh.",
-  ],
-  opencode: [
-    "Install OpenCode.",
-    "Run opencode auth login and choose OpenCode Go.",
-    "Tokai picks it up on the next refresh.",
-  ],
-  agy: [
-    "Install the Antigravity CLI (agy). The Antigravity app alone is not enough: Tokai reads limits through agy.",
-    "Run agy and sign in with Google.",
-    "Tokai picks it up on the next refresh.",
-  ],
 };
 
 const TIPS = {
@@ -264,6 +237,7 @@ export default function SourcesPane(props: {
                     <ol>
                       <For each={CONNECT_STEPS[id]}>{(step) => <li>{step}</li>}</For>
                     </ol>
+                    <SignInCommand source={id} />
                     {/* Only when it says more than the steps: which step is missing. */}
                     <Show when={provider()?.note?.includes("installed but")}>
                       <p class="source-card__reason">{provider()!.note}</p>

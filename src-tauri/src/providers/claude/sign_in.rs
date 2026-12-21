@@ -130,10 +130,10 @@ pub(super) fn load() -> Result<(Value, Source), ProviderError> {
 /// What to do when no sign-in was found, by what is installed.
 pub(super) fn missing_note() -> String {
     match (code_installed(), desktop::installed()) {
-        (true, false) => "Claude Code is installed but not signed in. Run claude /login.",
+        (true, false) => "Claude Code is installed but not signed in. Run claude auth login.",
         (false, true) => "The Claude app is installed but not signed in. Open it and sign in.",
-        (true, true) => "Claude is installed but not signed in. Run claude /login, or sign in to the Claude app.",
-        (false, false) => "Install Claude Code (then run claude /login) or the Claude app, and sign in.",
+        (true, true) => "Claude is installed but not signed in. Run claude auth login, or sign in to the Claude app.",
+        (false, false) => "Install Claude Code (then run claude auth login) or the Claude app, and sign in.",
     }
     .into()
 }
