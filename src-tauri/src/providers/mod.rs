@@ -469,7 +469,7 @@ mod status_tests {
 
     #[test]
     fn a_failed_claude_keeps_its_place_and_reason() {
-        let err = ProviderError::Missing("Install Claude Code, then run claude /login.".into());
+        let err = ProviderError::Missing("Install Claude Code, then run claude auth login.".into());
         let snap = merge_bundles(
             vec![unavailable_bundle("claude", "Claude Code", "*", &err)],
             &[],

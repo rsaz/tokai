@@ -46,7 +46,7 @@ const codexPlus: ProviderUsage = {
 };
 
 const notSetUp = {
-  claude: stub("claude", "Claude Code", "not_set_up", "Install Claude Code, then run claude /login."),
+  claude: stub("claude", "Claude Code", "not_set_up", "Install Claude Code, then run claude auth login."),
   codex: stub("codex", "Codex", "not_set_up", "Install Codex, then run codex login."),
   cursor: stub("cursor", "Cursor", "not_set_up", "Install Cursor or the Cursor CLI, then sign in."),
   opencode: stub(
