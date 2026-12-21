@@ -27,7 +27,7 @@ export default function MeterRows(props: { rows: MeterRow[] }) {
         {(row) => (
           <div
             class={`model-row model-row--meter${row.info ? " model-row--info" : ""}${row.separator ? " model-row--separated" : ""}`}
-            title={row.title}
+            data-tip={row.title}
           >
             <ModelMark source={row.source} />
             <Show

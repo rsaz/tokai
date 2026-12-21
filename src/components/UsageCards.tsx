@@ -237,7 +237,7 @@ export default function UsageCards(props: {
                       </Show>
                       <For each={card().limits}>
                         {(limit) => (
-                          <div class="usage-line" title={rowTitle(limit)}>
+                          <div class="usage-line" data-tip={rowTitle(limit)}>
                             <span class="usage-line__label">{limit.label}</span>
                             <LimitBar limit={limit} />
                             <span class="usage-line__pct" style={{ color: percentColor(limit.usedPercent) }}>
@@ -253,7 +253,7 @@ export default function UsageCards(props: {
                       </Show>
                       <For each={card().info}>
                         {(row) => (
-                          <div class="usage-line usage-line--value" title={row.title}>
+                          <div class="usage-line usage-line--value" data-tip={row.title}>
                             <span class="usage-line__label">{row.label}</span>
                             <span class="usage-line__value">{row.detail}</span>
                           </div>

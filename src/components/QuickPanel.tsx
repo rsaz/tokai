@@ -542,7 +542,7 @@ export default function QuickPanel(props: QuickPanelProps) {
                 <div class="panel__hero-sub">{primarySub()}</div>
               </div>
               <Show when={shown().resets !== "n/a" && shown().resets !== "unknown"}>
-                <div class="panel__hero-reset" title={shown().resetTitle}>
+                <div class="panel__hero-reset" data-tip={shown().resetTitle}>
                   Reset in {shown().resets}
                 </div>
               </Show>

@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
+import HoverTip from "./components/HoverTip";
 import QuickPanel from "./components/QuickPanel";
 import AnalyticsView from "./features/analytics/AnalyticsView";
 import { PanelOrTakeover, TakeoverDialog } from "./features/updates/Takeover";
@@ -211,41 +212,44 @@ export default function App() {
   }
 
   return (
-    <Show
-      when={view() === "analytics"}
-      fallback={
-        <PanelOrTakeover>
-          <QuickPanel
-            snapshot={shown()}
-            firstRun={firstRun}
-            savedAt={savedAt()}
-            refreshFailed={refreshFailed()}
-            refreshing={refreshing()}
-            refreshMs={refreshMs()}
-            refreshOptions={REFRESH_OPTIONS}
-            onRefreshInterval={handleRefreshInterval}
-            onRefresh={() => void refreshSnapshot()}
-            onOpenAnalytics={() => void openAnalytics()}
-            trayMode={trayMode()}
-            onClose={() => void closePanel()}
-          />
-        </PanelOrTakeover>
-      }
-    >
-      <AnalyticsView
-        snapshot={shown()}
-        themeId={themeId()}
-        onThemeChange={handleThemeChange}
-        appearance={appearance()}
-        onAppearanceChange={handleAppearanceChange}
-        refreshing={refreshing()}
-        refreshMs={refreshMs()}
-        refreshOptions={REFRESH_OPTIONS}
-        onRefreshInterval={handleRefreshInterval}
-        onRefresh={() => refreshSnapshot()}
-        onBackToPanel={() => void backToPanel()}
-      />
-      <TakeoverDialog />
-    </Show>
+    <>
+      <Show
+        when={view() === "analytics"}
+        fallback={
+          <PanelOrTakeover>
+            <QuickPanel
+              snapshot={shown()}
+              firstRun={firstRun}
+              savedAt={savedAt()}
+              refreshFailed={refreshFailed()}
+              refreshing={refreshing()}
+              refreshMs={refreshMs()}
+              refreshOptions={REFRESH_OPTIONS}
+              onRefreshInterval={handleRefreshInterval}
+              onRefresh={() => void refreshSnapshot()}
+              onOpenAnalytics={() => void openAnalytics()}
+              trayMode={trayMode()}
+              onClose={() => void closePanel()}
+            />
+          </PanelOrTakeover>
+        }
+      >
+        <AnalyticsView
+          snapshot={shown()}
+          themeId={themeId()}
+          onThemeChange={handleThemeChange}
+          appearance={appearance()}
+          onAppearanceChange={handleAppearanceChange}
+          refreshing={refreshing()}
+          refreshMs={refreshMs()}
+          refreshOptions={REFRESH_OPTIONS}
+          onRefreshInterval={handleRefreshInterval}
+          onRefresh={() => refreshSnapshot()}
+          onBackToPanel={() => void backToPanel()}
+        />
+        <TakeoverDialog />
+      </Show>
+      <HoverTip />
+    </>
   );
 }
