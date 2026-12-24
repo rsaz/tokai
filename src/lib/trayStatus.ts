@@ -1,3 +1,4 @@
+import { cadenceText, labelText, t } from "./i18n.ts";
 import { limitResetTime } from "./resetClock.ts";
 import type { ProviderUsage, UsageLimit, UsageSnapshot } from "./types.ts";
 import { isMoney, wholeTool } from "./useFirst.ts";
@@ -62,23 +63,23 @@ type Detail = "full" | "no-clock" | "no-cadence" | "no-reset" | "top-side" | "co
 /** How much each line says, from most to least: what does not fit is dropped in this order. */
 const DETAILS: readonly Detail[] = ["full", "no-clock", "no-cadence", "no-reset", "top-side", "count", "bare"];
 
-function sideText(t: ToolLine, detail: Detail): string {
-  if (!t.hot.length || detail === "bare") return "";
-  if (detail === "count") return ` (+${t.hot.length} ≥${TRAY_WARN_PERCENT}%)`;
-  const shown = detail === "top-side" ? t.hot.slice(0, 1) : t.hot;
-  const parts = shown.map((l) => `${l.label} ${pct(l.usedPercent)}`);
-  if (t.hot.length > shown.length) parts.push(`+${t.hot.length - shown.length} more`);
+function sideText(tool: ToolLine, detail: Detail): string {
+  if (!tool.hot.length || detail === "bare") return "";
+  if (detail === "count") return ` (+${tool.hot.length} ≥${TRAY_WARN_PERCENT}%)`;
+  const shown = detail === "top-side" ? tool.hot.slice(0, 1) : tool.hot;
+  const parts = shown.map((l) => `${labelText(l.label)} ${pct(l.usedPercent)}`);
+  if (tool.hot.length > shown.length) parts.push(t("tray.more", { count: tool.hot.length - shown.length }));
   return ` (${parts.join(", ")})`;
 }
 
 /** "Cursor 4% (Grok Bot weekly 94%) · resets in 2d 4h (weekly) · Fri 18:25", with as much as `detail` allows. */
-function lineText(t: ToolLine, detail: Detail): string {
+function lineText(tool: ToolLine, detail: Detail): string {
   const withKind = detail === "full" || detail === "no-clock";
-  const withReset = (withKind || detail === "no-cadence") && t.resets;
-  const kind = withKind && t.cadence ? ` (${t.cadence})` : "";
-  const clock = detail === "full" && t.clock ? ` · ${t.clock}` : "";
-  const reset = withReset ? ` · resets in ${t.resets}${kind}${clock}` : "";
-  return `${t.name} ${pct(t.pct)}${sideText(t, detail)}${reset}`;
+  const withReset = withKind || detail === "no-cadence";
+  const kind = withKind && tool.cadence ? ` (${cadenceText(tool.cadence)})` : "";
+  const clock = detail === "full" && tool.clock ? ` · ${tool.clock}` : "";
+  const reset = withReset && tool.resets ? ` · ${t("detail.resetsIn", { time: tool.resets })}${kind}${clock}` : "";
+  return `${tool.name} ${pct(tool.pct)}${sideText(tool, detail)}${reset}`;
 }
 
 /** Cuts `text` to `max` UTF-16 units, ending in "…" when it had to cut. */
@@ -125,12 +126,13 @@ export function trayStatus(
   now = Date.now() / 1000,
 ): { tooltip: string; menu: string; warn: boolean } {
   const tools = snapshot.providers.flatMap((p) => toolLine(p, now) ?? []);
-  const warn = tools.some((t) => t.pct >= TRAY_WARN_PERCENT || t.hot.length > 0);
-  if (!tools.length) return { tooltip: "Tokai", menu: "No limits to show", warn };
-  const menu = tools.map((t) => lineText(t, "no-reset")).join(", ");
+  const warn = tools.some((tool) => tool.pct >= TRAY_WARN_PERCENT || tool.hot.length > 0);
+  if (!tools.length) return { tooltip: "Tokai", menu: t("tray.noLimits"), warn };
+  const menu = tools.map((tool) => lineText(tool, "no-reset")).join(", ");
   for (const detail of DETAILS) {
-    const tooltip = ["Tokai", ...tools.map((t) => lineText(t, detail))].join("\n");
+    const tooltip = ["Tokai", ...tools.map((tool) => lineText(tool, detail))].join("\n");
     if (tooltip.length <= TOOLTIP_MAX) return { tooltip, menu, warn };
   }
-  return { tooltip: clip(["Tokai", ...tools.map((t) => lineText(t, "bare"))].join("\n"), TOOLTIP_MAX), menu, warn };
+  const bare = ["Tokai", ...tools.map((tool) => lineText(tool, "bare"))].join("\n");
+  return { tooltip: clip(bare, TOOLTIP_MAX), menu, warn };
 }

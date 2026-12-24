@@ -114,6 +114,11 @@ export async function getTrayMode(): Promise<boolean> {
   }
 }
 
+/** The chosen language, for what Rust writes itself: the tray menus and the alerts. */
+export async function sendLanguage(language: string): Promise<void> {
+  await call("set_language", { language });
+}
+
 /** The tray tooltip, the Linux tray menu's status line, and the warning dot. */
 export async function setTrayStatus(tooltip: string, menu: string, warn: boolean): Promise<void> {
   await call("set_tray_status", { tooltip, menu, warn });

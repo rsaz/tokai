@@ -1,4 +1,5 @@
 import { spanText, weeklyOf } from "./burn.ts";
+import { labelText, t } from "./i18n.ts";
 import { limitPace } from "./limitPace.ts";
 import { limitResetTime } from "./resetClock.ts";
 import { trayMainLimit } from "./trayStatus.ts";
@@ -81,6 +82,9 @@ function budgetLimit(provider: ProviderUsage): UsageLimit | null {
 
 const pct = (n: number) => `${Math.round(n)}%`;
 
+/** "Weekly limit 62%", the limit's name in the chosen language. */
+const shareOf = (l: UsageLimit) => `${labelText(l.label)} ${pct(l.usedPercent)}`;
+
 const known = (l: UsageLimit) => !!l.resetsIn && l.resetsIn !== "unknown" && l.resetsIn !== "n/a";
 
 /**
@@ -100,32 +104,32 @@ function summaryOf(
   now: number,
 ): string {
   if (blocked) {
-    const back = blocked.backAt !== null && blocked.backAt > now ? `, back in ${spanText(blocked.backAt - now)}` : "";
-    return `${blocked.label} reached${back}`;
+    const limit = labelText(blocked.label);
+    return blocked.backAt !== null && blocked.backAt > now
+      ? t("tray.reachedBack", { limit, time: spanText(blocked.backAt - now) })
+      : t("limit.reachedOf", { limit });
   }
-  const share = `${ring.label} ${pct(ring.usedPercent)}`;
+  const share = shareOf(ring);
   if (budget === null) return share;
   if (tone === "good") {
-    if (pace !== null && ring.usedPercent > budget)
-      return `on pace (${share}, pace now ${pace}%, today's budget ${budget}%)`;
-    return `on budget (${share}, today's budget ${budget}%)`;
+    if (pace !== null && ring.usedPercent > budget) return t("tray.onPaceOf", { share, pace, budget });
+    return t("tray.onBudget", { share, budget });
   }
-  if (ring.usedPercent > budget) return `over today's budget (${share}, today's budget ${budget}%)`;
-  if (pace !== null && ring.usedPercent > pace)
-    return `above pace (${share}, pace now ${pace}%, today's budget ${budget}%)`;
-  return `on budget (${share}, today's budget ${budget}%)`;
+  if (ring.usedPercent > budget) return t("tray.overBudget", { share, budget });
+  if (pace !== null && ring.usedPercent > pace) return t("tray.abovePace", { share, pace, budget });
+  return t("tray.onBudget", { share, budget });
 }
 
 /** "resets in 4d 2h · Fri 18:25": the countdown, then the clock when the time is known (issue 155). */
 function resetText(l: UsageLimit, now: number): string {
   const time = limitResetTime(l, now);
-  return `resets in ${l.resetsIn}${time ? ` · ${time}` : ""}`;
+  return `${t("detail.resetsIn", { time: l.resetsIn })}${time ? ` · ${time}` : ""}`;
 }
 
 /** The menu's second line: "Weekly 62% · today's budget 43% · resets in 4d 2h · Fri 18:25". */
 function headOf(ring: UsageLimit, budget: number | null, now: number): string {
-  const parts = [`${ring.label} ${pct(ring.usedPercent)}`];
-  if (budget !== null) parts.push(`today's budget ${budget}%`);
+  const parts = [shareOf(ring)];
+  if (budget !== null) parts.push(t("tray.budget", { budget }));
   if (known(ring)) parts.push(resetText(ring, now));
   return parts.join(" · ");
 }
@@ -136,12 +140,12 @@ function headOf(ring: UsageLimit, budget: number | null, now: number): string {
  */
 const limitRow = (l: UsageLimit, now: number, onPace = false) => ({
   tone: usageLevel(l.usedPercent),
-  text: `${l.label} ${pct(l.usedPercent)}${onPace ? " · on pace" : ""}${known(l) ? ` · ${resetText(l, now)}` : ""}`,
+  text: [shareOf(l), ...(onPace ? [t("tray.onPace")] : []), ...(known(l) ? [resetText(l, now)] : [])].join(" · "),
 });
 
 /** One tool's card: "Tokai: Codex alert" (or "Tokai: Codex"), its status, then its limits, main one first. */
 function tipOf(name: string, alert: boolean, tone: Tone, summary: string, limits: UsageLimit[], now: number): TrayTip {
-  const title = alert ? `Tokai: ${name} alert` : `Tokai: ${name}`;
+  const title = alert ? t("tray.alert", { tool: name }) : `Tokai: ${name}`;
   // The ring's limit comes first; its dot is the bar's color, which can be amber or red under a green ring.
   const onPace = (l: UsageLimit, i: number) => i === 0 && tone === "good" && usageLevel(l.usedPercent) !== "good";
   const rows = [
@@ -179,7 +183,7 @@ export function trayRing(provider: ProviderUsage, now: number): TrayRing | null 
   const tone: Tone = blocked ? "bad" : paceTone(ring, now);
   const summary = summaryOf(ring, budget, pace, tone, blocked, now);
   const rest = provider.limits.filter((l) => l !== ring && !isMoney(l)).sort((a, b) => b.usedPercent - a.usedPercent);
-  const others = rest.map((l) => `${l.label} ${pct(l.usedPercent)}`);
+  const others = rest.map(shareOf);
   const alert = !!blocked;
   return {
     source: provider.source,

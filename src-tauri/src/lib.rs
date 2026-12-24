@@ -20,6 +20,7 @@ mod pace;
 mod providers;
 mod push;
 mod reset_log;
+mod text;
 mod tray;
 mod update;
 mod window;
@@ -235,6 +236,7 @@ pub fn run() {
             commands::set_tray_status,
             commands::set_tray_rings,
             commands::tray_tip,
+            commands::look::set_language,
             commands::place_tray_tip,
             commands::enter_panel_mode,
             commands::enter_analytics_mode,

@@ -1,5 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
-import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import HoverTip from "./components/HoverTip";
 import QuickPanel from "./components/QuickPanel";
 import AnalyticsView from "./features/analytics/AnalyticsView";
@@ -20,7 +20,7 @@ import {
   getThemeById,
   storeAppearance,
 } from "./lib/theme";
-import { showTray } from "./lib/trayIcons";
+import { createTraySync } from "./lib/traySync";
 import type { AppView, UsageSnapshot } from "./lib/types";
 import {
   checkingSnapshot,
@@ -176,12 +176,7 @@ export default function App() {
   // The panel and Analytics count down between reads (#79); the tray follows each read, so its menus aren't rebuilt every minute.
   const shown = createLiveSnapshot(snapshot);
 
-  // The tray tooltip, status line, dot and rings follow each complete snapshot.
-  createEffect(() => {
-    const current = snapshot();
-    if (current.pending?.length || !current.providers.length || isBrowserPreview) return;
-    showTray(current, themeId());
-  });
+  createTraySync(snapshot, themeId);
 
   createRefreshSchedule(refreshMs, snapshot, () => void refreshSnapshot());
 

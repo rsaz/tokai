@@ -3,6 +3,7 @@
  * Run: `node src/lib/trayRings.check.ts` (Node 22.18+ strips the types).
  */
 
+import { setLanguage } from "./language.ts";
 import { resetTime } from "./resetClock.ts";
 import { dayBudget, trayRing, trayRings } from "./trayRings.ts";
 import type { ProviderUsage, UsageLimit, UsageSnapshot } from "./types.ts";
@@ -179,6 +180,19 @@ assert(dayBudget(limit("5-hour", 10, 0.1, 5 * 3600), noon) === null, "a 5-hour w
   } as unknown as UsageSnapshot;
   const rings = trayRings(snap, ["codex"], noon);
   assert(rings.length === 1 && rings[0].source === "claude", `hidden/failing skipped: ${rings.map((r) => r.source)}`);
+}
+
+// The menu, the hover card and the tooltip line in another language.
+{
+  setLanguage("pt-BR");
+  const r = trayRing(
+    tool("codex", "Codex", [limit("Weekly limit", 30, 3), limit("5-hour limit", 0, 0.1, 5 * 3600)]),
+    noon,
+  );
+  assert(r?.lines[0] === "🟢 Codex: dentro da cota (Limite semanal 30%, cota de hoje 43%)", `pt: ${r?.lines[0]}`);
+  assert(r?.lines[1].startsWith("Limite semanal 30% · cota de hoje 43% · reinicia em 4d 12h · "), `pt: ${r?.lines[1]}`);
+  assert(r?.lines[2] === "Limite de 5 horas 0%", `pt: ${r?.lines[2]}`);
+  setLanguage("en");
 }
 
 if (failures.length) throw new Error(`trayRings checks failed:\n${failures.join("\n")}`);

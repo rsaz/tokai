@@ -17,7 +17,11 @@ const valuesOf = (text) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) 
 const code = readdirSync(join(root, "src"), { recursive: true })
   .filter((path) => /\.tsx?$/.test(path) && !path.endsWith(".check.ts"))
   .map((path) => ({ path, text: read(`src/${path}`) }));
-const all = code.map((file) => file.text).join("\n");
+/** Rust reads the same files for the tray menus and alerts (`src-tauri/src/text.rs`). */
+const rustCode = readdirSync(join(root, "src-tauri/src"), { recursive: true })
+  .filter((path) => path.endsWith(".rs"))
+  .map((path) => ({ path, text: read(`src-tauri/src/${path}`).split("#[cfg(test)]\nmod tests")[0] }));
+const all = [...code, ...rustCode].map((file) => file.text).join("\n");
 
 test("English is sorted by key, with no empty text", () => {
   assert.deepEqual(Object.keys(en), Object.keys(en).sort());
@@ -75,6 +79,28 @@ test("every {value} is passed where its text is used", () => {
           assert.match(args, new RegExp(`\\b${value}\\b`), `${path}: ${key} needs {${value}}`);
         }
       }
+    }
+  }
+});
+
+test("every tray and alert text Rust asks for exists", () => {
+  for (const { path, text } of rustCode) {
+    for (const [, key] of text.matchAll(/"((?:tray|alert)\.(?!json")\w+)"/g)) assert.ok(key in en, `${path}: ${key}`);
+  }
+});
+
+/** Each `t(` call in Rust with the texts it may ask for. */
+const rustCalls = rustCode.flatMap(({ path, text }) =>
+  [...text.matchAll(/\bt\(/g)].map((call) => {
+    const args = argumentsAt(text, call.index + 1);
+    return { path, args, keys: [...args.matchAll(/"([a-z]\w*\.\w+)"/g)].map((m) => m[1]) };
+  }),
+);
+
+test("Rust passes every {value} its texts need", () => {
+  for (const { path, args, keys } of rustCalls) {
+    for (const value of keys.flatMap((key) => valuesOf(en[key] ?? ""))) {
+      assert.ok(args.includes(`("${value}",`), `${path}: ${keys} needs {${value}}`);
     }
   }
 });

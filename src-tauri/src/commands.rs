@@ -279,11 +279,8 @@ pub(crate) async fn send_test_push(channel: String) -> Result<(), String> {
 /// Sends one notification now, so the user can see how alerts will look.
 #[tauri::command]
 pub(crate) fn send_test_notification(app: AppHandle) -> Result<(), String> {
-    alerts::notify(
-        &app,
-        "Tokai test notification",
-        "Alerts will look like this.",
-    )
+    let t = |key| crate::text::t(key, &[]);
+    alerts::notify(&app, &t("alert.test"), &t("alert.testBody"))
 }
 
 /// Asks GitHub whether a newer signed version is waiting (async: off the main thread).
