@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { readUseFirst, storeUseFirst, type UseFirstPrefs } from "../../lib/layout";
+import { readUseFirst, storeUseFirst, type UseFirstPrefs } from "../../lib/useFirstPrefs";
 import { SwitchSetting } from "./Setting";
 
 /** Settings → Layout: the All tab's "Use … now" line, and whether its cards follow it. */

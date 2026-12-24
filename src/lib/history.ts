@@ -103,6 +103,10 @@ export function mergeHistory(prev: UsageHistory | null, next: UsageHistory): Usa
       ...next.buckets.filter((b) => !carried.has(b.source)),
       ...prev.buckets.filter((b) => carried.has(b.source)),
     ],
+    work: [
+      ...(next.work ?? []).filter((w) => !carried.has(w.source)),
+      ...(prev.work ?? []).filter((w) => carried.has(w.source)),
+    ],
   };
 }
 

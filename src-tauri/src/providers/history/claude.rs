@@ -15,12 +15,13 @@ use super::speed::{self, ClaudeClock, Closed};
 use super::spent::subagent_logs;
 use super::stats::FileStats;
 use super::tail::{has, modified};
+use super::work::Step;
 use super::{add_to, read_new_lines, recent_jsonl, FileCursor, Scan, SourceRead, Totals};
 use serde::{Deserialize, Serialize};
 
 const INDEX: &str = "history-claude";
-/// 4: a short read no longer cuts the index (#154), so what one cut is read again once.
-const VERSION: u32 = 4;
+/// 5: when agents worked is kept too (#167), so every log is read again once.
+const VERSION: u32 = 5;
 /// Mixed into a reply's key to mark its timing as counted in `seen`.
 const TIMED: u64 = 0x7469_6d65_6400_0001;
 
@@ -218,6 +219,7 @@ fn read_file(path: PathBuf, mut cursor: FileCursor, since: i64) -> FileRead {
     let mut clock: ClaudeClock = serde_json::from_value(cursor.state.clone()).unwrap_or_default();
     let mut project = None;
     let mut need_project = cursor.stats.project.is_empty();
+    let mut work = std::mem::take(&mut cursor.stats.work);
     let needles: [&[u8]; 2] = [b"\"usage\"", b"\"type\":\"user\""];
     let result = read_new_lines(&path, &mut cursor, &needles, |raw| {
         let leak = ClaudeScan::wants(raw);
@@ -226,7 +228,15 @@ fn read_file(path: PathBuf, mut cursor: FileCursor, since: i64) -> FileRead {
         // Every user line, tool results too, starts the next reply's clock.
         if has(raw, b"\"type\":\"user\"") {
             let tool_result = has(raw, b"\"tool_result\"");
-            timings.extend(speed::claude_user_ms(raw).and_then(|ms| clock.user(ms, tool_result)));
+            if let Some(ms) = speed::claude_user_ms(raw) {
+                timings.extend(clock.user(ms, tool_result));
+                let step = if tool_result {
+                    Step::Agent
+                } else {
+                    Step::Prompt
+                };
+                work.step(ms / 1000, step);
+            }
         }
         if !(leak || usage || cwd) {
             return;
@@ -244,8 +254,12 @@ fn read_file(path: PathBuf, mut cursor: FileCursor, since: i64) -> FileRead {
             need_project = name.is_empty();
             project = (!name.is_empty()).then_some(name);
         }
+        let ms = speed::line_ms(line.timestamp.as_deref());
+        if let Some(ms) = ms.filter(|_| usage && line.kind.as_deref() == Some("assistant")) {
+            work.claude_reply(ms / 1000, raw);
+        }
         if let Some(reply) = reply_of(&line, since).filter(|_| usage) {
-            if let Some(ms) = speed::line_ms(line.timestamp.as_deref()) {
+            if let Some(ms) = ms {
                 let (key, at, model, tokens) = &reply;
                 timings.extend(clock.reply(*key, *at, model, tokens.output, ms));
             }
@@ -253,6 +267,7 @@ fn read_file(path: PathBuf, mut cursor: FileCursor, since: i64) -> FileRead {
         }
     });
     cursor.state = serde_json::to_value(&clock).unwrap_or_default();
+    cursor.stats.work = work;
     FileRead {
         path,
         cursor,

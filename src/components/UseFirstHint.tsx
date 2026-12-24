@@ -1,7 +1,8 @@
 import { createMemo, Show } from "solid-js";
-import { openAnalyticsOn, readUseFirst } from "../lib/layout";
+import { openAnalyticsOn } from "../lib/layout";
 import type { UsageSnapshot } from "../lib/types";
 import { orderByUseFirst, type UseFirst, useFirstNext, useFirstPlan, useFirstTitle } from "../lib/useFirst";
+import { readUseFirst } from "../lib/useFirstPrefs";
 import { ModelMark } from "./icons";
 
 const NAMES: Record<UseFirst["source"], string> = {

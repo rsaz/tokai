@@ -2,13 +2,14 @@ import { createMemo, Show } from "solid-js";
 import { liveView } from "../../lib/burn";
 import type { ProviderUsage, SourceId, UsageHistory } from "../../lib/types";
 import ActiveAgents from "./ActiveAgents";
+import AgentHours from "./AgentHours";
 import AgentPeaks from "./AgentPeaks";
 import BurnGauge from "./BurnGauge";
 import QuotaCard from "./QuotaChart";
 import "../../styles/live.css";
 
 type LiveCardProps = {
-  card: "burn" | "weekly-quota" | "active-agents" | "agent-peaks";
+  card: "burn" | "weekly-quota" | "active-agents" | "agent-hours" | "agent-peaks";
   providers: ProviderUsage[];
   history: UsageHistory | null;
   /** Milliseconds, ticks every 30 s. */
@@ -17,7 +18,7 @@ type LiveCardProps = {
   source: SourceId;
 };
 
-/** One card of the live picture of the plan: burn-rate gauge, weekly quota chart, active agents or agent peaks. */
+/** One card of the live picture of the plan: burn-rate gauge, weekly quota chart, active agents, agent hours or agent peaks. */
 export default function LiveCard(props: LiveCardProps) {
   // All sources draws one weekly calendar; a monthly limit is named under it and stays in the burn picker.
   const view = createMemo(() => liveView(props.providers, props.source === "all"));
@@ -40,6 +41,9 @@ export default function LiveCard(props: LiveCardProps) {
       </Show>
       <Show when={props.card === "active-agents"}>
         <ActiveAgents source={props.source} now={props.now} />
+      </Show>
+      <Show when={props.card === "agent-hours"}>
+        <AgentHours work={props.history?.work ?? []} source={props.source} now={nowSecs()} />
       </Show>
       <Show when={props.card === "agent-peaks"}>
         <AgentPeaks activity={props.history?.activity ?? []} now={nowSecs()} />

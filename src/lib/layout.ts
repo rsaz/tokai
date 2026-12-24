@@ -150,6 +150,7 @@ export type CardId =
   | "burn"
   | "weekly-quota"
   | "active-agents"
+  | "agent-hours"
   | "agent-peaks"
   | "models"
   | "limits"
@@ -185,6 +186,7 @@ export const CARD_TITLES: Record<CardId, string> = {
   burn: "Burn rate",
   "weekly-quota": "Quota",
   "active-agents": "Active agents",
+  "agent-hours": "Agent hours",
   "agent-peaks": "Agent peaks",
   models: "Models table",
   limits: "Limits by tool",
@@ -207,7 +209,7 @@ const empty = (): Record<Lane, CardId[]> => ({ top: [], left: [], right: [], bot
 export function defaultLayout(): Layout {
   return {
     usage: { top: ["stats"], left: ["tokens", "share", "top-models", "heatmap"], right: ["limits-now"], bottom: [] },
-    live: { top: [], left: ["weekly-quota"], right: ["burn"], bottom: ["active-agents", "agent-peaks"] },
+    live: { top: [], left: ["weekly-quota"], right: ["burn"], bottom: ["active-agents", "agent-hours", "agent-peaks"] },
     models: { ...empty(), top: ["models"] },
     limits: { ...empty(), top: ["limits", "reset-log"] },
   };
@@ -315,34 +317,6 @@ export function readLayout(): Layout {
 export function storeLayout(layout: Layout): void {
   try {
     localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
-  } catch {
-    // ignore quota / private mode
-  }
-}
-
-// ---- Use first (All tab) ---------------------------------------------------
-
-/** The All tab's "Use … now" line (on), and cards sorted by it (off). */
-export type UseFirstPrefs = { hint: boolean; sort: boolean };
-
-const USE_FIRST_KEY = "tokai.useFirst.v1";
-const USE_FIRST_DEFAULT: UseFirstPrefs = { hint: true, sort: false };
-
-export function readUseFirst(): UseFirstPrefs {
-  try {
-    const raw = JSON.parse(localStorage.getItem(USE_FIRST_KEY) ?? "null") as Partial<UseFirstPrefs> | null;
-    return {
-      hint: typeof raw?.hint === "boolean" ? raw.hint : USE_FIRST_DEFAULT.hint,
-      sort: typeof raw?.sort === "boolean" ? raw.sort : USE_FIRST_DEFAULT.sort,
-    };
-  } catch {
-    return { ...USE_FIRST_DEFAULT };
-  }
-}
-
-export function storeUseFirst(prefs: UseFirstPrefs): void {
-  try {
-    localStorage.setItem(USE_FIRST_KEY, JSON.stringify(prefs));
   } catch {
     // ignore quota / private mode
   }

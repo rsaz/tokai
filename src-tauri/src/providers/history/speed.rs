@@ -200,10 +200,19 @@ pub(super) const CODEX_NEEDLES: [&[u8]; 3] = [
 /// What a Codex line means for timing.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum CodexEvent {
-    /// A prompt or a tool's output: what the model answers next.
+    /// A prompt: what the model answers next.
+    Prompt(i64),
+    /// A tool's output: answered next too.
     Input(i64),
     /// Reasoning, a message or a tool call from the model.
     Output(i64),
+}
+
+impl CodexEvent {
+    pub(super) fn ms(self) -> i64 {
+        let (Self::Prompt(ms) | Self::Input(ms) | Self::Output(ms)) = self;
+        ms
+    }
 }
 
 #[derive(Deserialize)]
@@ -233,9 +242,8 @@ pub(super) fn codex_event(raw: &[u8]) -> Option<CodexEvent> {
     let payload = line.payload?;
     let ms = parse_iso_to_unix_ms(&line.timestamp?)?;
     match payload.kind.as_deref()? {
-        "user_message" | "function_call_output" | "custom_tool_call_output" => {
-            Some(CodexEvent::Input(ms))
-        }
+        "user_message" => Some(CodexEvent::Prompt(ms)),
+        "function_call_output" | "custom_tool_call_output" => Some(CodexEvent::Input(ms)),
         "reasoning" | "function_call" | "custom_tool_call" | "web_search_call"
         | "local_shell_call" => Some(CodexEvent::Output(ms)),
         "message" if payload.role.as_deref() == Some("assistant") => Some(CodexEvent::Output(ms)),
@@ -255,8 +263,10 @@ pub(super) struct CodexClock {
 impl CodexClock {
     pub(super) fn event(&mut self, event: CodexEvent) {
         match event {
-            CodexEvent::Input(ms) if self.end.is_some() => self.next = Some(ms),
-            CodexEvent::Input(ms) => self.start = Some(ms),
+            CodexEvent::Prompt(ms) | CodexEvent::Input(ms) if self.end.is_some() => {
+                self.next = Some(ms);
+            }
+            CodexEvent::Prompt(ms) | CodexEvent::Input(ms) => self.start = Some(ms),
             CodexEvent::Output(ms) => {
                 // Output after a tool's output with no count between: that turn is lost.
                 if let Some(next) = self.next.take() {
@@ -429,7 +439,7 @@ mod tests {
             CodexEvent::Output(_)
         ));
         let user = br#"{"timestamp":"2027-01-15T08:00:00Z","type":"event_msg","payload":{"type":"user_message","message":"hi"}}"#;
-        assert!(matches!(codex_event(user), Some(CodexEvent::Input(_))));
+        assert!(matches!(codex_event(user), Some(CodexEvent::Prompt(_))));
         let echo = br#"{"timestamp":"2027-01-15T08:00:00Z","type":"response_item","payload":{"type":"message","role":"user"}}"#;
         assert_eq!(codex_event(echo), None);
     }

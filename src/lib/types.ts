@@ -99,6 +99,12 @@ export type Subagent = {
 /** Claude Code and Codex sessions active in one slot (30 minutes after each turn). */
 export type ActivitySlot = { slot: number; sessions: number };
 
+/** Start and end, unix seconds. */
+export type Span = [number, number];
+
+/** When one tool's agents were working (`work.rs`, issue 167): ascending, never overlapping. */
+export type ToolWork = { source: Exclude<SourceId, "all">; spans: Span[] };
+
 /** A past session over at least one leak threshold. */
 export type LeakSession = {
   source: "claude" | "codex";
@@ -151,8 +157,9 @@ export type UsageHistory = {
   buckets: HourBucket[];
   sources: HistorySource[];
   readAt: number;
-  /** The next three are missing from a history an older Tokai saved. */
+  /** The next four are missing from a history an older Tokai saved. */
   activity?: ActivitySlot[];
+  work?: ToolWork[];
   /** Sessions over a leak threshold, largest weight first. */
   leaks?: LeakSession[];
   /** Weighted tokens of every session in range. */
