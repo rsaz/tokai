@@ -1,4 +1,4 @@
-import type { DayTotals, HourBucket, LeakSession, UsageHistory } from "../lib/types";
+import type { DayTotals, HourBucket, LeakSession, Span, ToolWork, UsageHistory } from "../lib/types";
 
 /**
  * Browser-preview history only (never inside the app): a fixed, labelled
@@ -93,8 +93,29 @@ export function sampleDays(): DayTotals[] {
   return days;
 }
 
+/** Made-up stretches of agent work: long ones on working days, a short evening one, little at weekends. */
+function sampleWork(now: number): ToolWork[] {
+  const tool = (source: ToolWork["source"], seed: number, busy: number): ToolWork => {
+    const spans: Span[] = [];
+    for (let ago = 7; ago >= 0; ago--) {
+      const d = new Date(now * 1000);
+      const hour = (h: number) =>
+        new Date(d.getFullYear(), d.getMonth(), d.getDate() - ago).getTime() / 1000 + h * 3600;
+      const weekend = new Date(hour(12) * 1000).getDay() % 6 === 0;
+      const [from, to] = weekend ? [hour(15), hour(17)] : [hour(8.5), hour(ago % 3 ? 18.5 : 22)];
+      for (let t = from + seed * 700, i = seed; t < Math.min(to, now); i++) {
+        const length = busy * (900 + 800 * Math.sin(i * 2.4 + ago));
+        spans.push([Math.round(t), Math.round(Math.min(t + length, now))]);
+        t += length + 500 + 450 * Math.sin(i * 1.7 + seed);
+      }
+    }
+    return { source, spans };
+  };
+  return [tool("claude", 1, 1.6), tool("codex", 4, 0.7), tool("opencode", 9, 0.3)];
+}
+
 /** Made-up agent activity and past leaks for the preview. */
-function sampleInsights(now: number): Pick<UsageHistory, "activity" | "leaks" | "leakWeight"> {
+function sampleInsights(now: number): Pick<UsageHistory, "activity" | "leaks" | "leakWeight" | "work"> {
   const activity: { slot: number; sessions: number }[] = [];
   for (let slot = now - (now % 900) - 30 * 86_400; slot <= now; slot += 900) {
     const d = new Date(slot * 1000);
@@ -125,6 +146,7 @@ function sampleInsights(now: number): Pick<UsageHistory, "activity" | "leaks" | 
   });
   return {
     activity,
+    work: sampleWork(now),
     leaks: [
       leak("codex", "sync-worker", 2, 9_000_000, [312_000, 1_210, 0, 1_900, 6], ["context", "reads", "loop"]),
       leak("claude", "storefront", 4, 7_500_000, [366_000, 940, 64, 1_280, 40], ["reads", "wakeups"]),

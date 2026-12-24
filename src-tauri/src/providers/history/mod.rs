@@ -33,6 +33,7 @@ mod spent;
 pub(crate) mod sqlite;
 mod stats;
 mod tail;
+mod work;
 
 use index::Scan;
 use tail::recent_jsonl;
@@ -126,6 +127,8 @@ pub(crate) struct UsageHistory {
     pub leaks: Vec<stats::LeakSession>,
     /// Weighted tokens of every session in range: the base of each leak's share.
     pub leak_weight: f64,
+    /// When each tool's agents were working, the last 8 days (`work.rs`).
+    pub work: Vec<work::ToolWork>,
 }
 
 /// One read at a time: the readers update shared index files.
@@ -170,6 +173,7 @@ pub(crate) fn collect(days: u32) -> UsageHistory {
     let mut buckets = Vec::new();
     let mut sources = Vec::new();
     let mut files = Vec::new();
+    let mut timed = Vec::new();
     for read in [claude, codex, cursor, opencode, agy] {
         if matches!(read.status.status.as_str(), "ok" | "partial") {
             let from = if read.status.source == "cursor" {
@@ -183,6 +187,7 @@ pub(crate) fn collect(days: u32) -> UsageHistory {
         buckets.extend(read.buckets.into_iter().filter(|b| b.hour >= since));
         sources.push(read.status);
         files.extend(read.stats);
+        timed.extend(read.work);
     }
     let (activity, leaks, leak_weight) = stats::summarize(&files, since, now);
     buckets.sort_by(|a, b| (a.hour, &a.source, &a.model).cmp(&(b.hour, &b.source, &b.model)));
@@ -193,6 +198,7 @@ pub(crate) fn collect(days: u32) -> UsageHistory {
         activity,
         leaks,
         leak_weight,
+        work: work::by_tool(&files, timed, now),
     }
 }
 
@@ -201,6 +207,8 @@ pub(crate) struct SourceRead {
     pub status: HistorySource,
     /// Per-session stats (Claude Code and Codex only).
     pub stats: Vec<stats::FileStats>,
+    /// When its agents worked, where the tool times that itself (OpenCode).
+    pub work: Vec<work::Span>,
     /// Whose usage it is, where that is an account (Cursor, `cursor::account`).
     pub account: String,
 }
@@ -209,38 +217,28 @@ impl SourceRead {
     fn ok(source: &str, buckets: Vec<HourBucket>, note: String) -> Self {
         Self {
             buckets,
-            stats: Vec::new(),
-            account: String::new(),
-            status: HistorySource {
-                source: source.into(),
-                status: "ok".into(),
-                note,
-            },
+            ..Self::empty(source, "ok", note)
         }
     }
 
     fn not_set_up(source: &str, note: &str) -> Self {
-        Self {
-            buckets: Vec::new(),
-            stats: Vec::new(),
-            account: String::new(),
-            status: HistorySource {
-                source: source.into(),
-                status: "not_set_up".into(),
-                note: note.into(),
-            },
-        }
+        Self::empty(source, "not_set_up", note.into())
     }
 
     fn error(source: &str, note: &str) -> Self {
+        Self::empty(source, "error", note.into())
+    }
+
+    fn empty(source: &str, status: &str, note: String) -> Self {
         Self {
             buckets: Vec::new(),
             stats: Vec::new(),
+            work: Vec::new(),
             account: String::new(),
             status: HistorySource {
                 source: source.into(),
-                status: "error".into(),
-                note: note.into(),
+                status: status.into(),
+                note,
             },
         }
     }

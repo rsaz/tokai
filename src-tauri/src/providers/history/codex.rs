@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use super::leaks::{CodexScan, CODEX_NEEDLES};
 use super::sessions::{project_name, short_title, MAX_LINE};
-use super::speed::{self, CodexClock};
+use super::speed::{self, CodexClock, CodexEvent};
 use super::stats::FileStats;
 use super::tail::{has, lines};
 use super::{
@@ -22,8 +22,8 @@ use super::{
 use crate::providers::timefmt::parse_iso_to_unix;
 
 const INDEX: &str = "history-codex";
-/// 5: a short read no longer cuts the index (#154), so what one cut is read again once.
-const VERSION: u32 = 5;
+/// 6: when agents worked is kept too (#167), so every log is read again once.
+const VERSION: u32 = 6;
 
 #[derive(Default, Serialize, Deserialize)]
 struct Index {
@@ -197,6 +197,8 @@ fn scan(dir: &std::path::Path, index: &mut Index, since: i64) -> (Vec<HourBucket
         let _ = read_new_lines(path, &mut entry.cursor, &needles, |raw| {
             if let Some(event) = speed::codex_event(raw) {
                 state.clock.event(event);
+                let prompt = matches!(event, CodexEvent::Prompt(_));
+                stats.work.codex(event.ms() / 1000, prompt, raw);
             }
             // Tool output, reasoning and messages only time turns.
             if raw.len() > MAX_LINE || !base.iter().any(|n| has(raw, n)) {

@@ -19,6 +19,7 @@ use super::sessions::{
     project_name, short_title, ActiveSession, ACTIVE_SECS, HOUR_SECS, MAX_SESSIONS,
 };
 use super::speed::{self, Speed, Turn, BURN_SECS};
+use super::work::{self, Span};
 use super::{add_to, HourBucket, Scan, SourceRead, Tokens};
 
 #[derive(Deserialize)]
@@ -60,11 +61,11 @@ pub(super) fn read(since: i64, _now: i64, scan: Scan) -> SourceRead {
     let path = crate::providers::opencode::db_path()
         .ok()
         .filter(|path| path.is_file());
-    let (mut buckets, mut notes) = (Vec::new(), Vec::new());
+    let (mut buckets, mut notes, mut work) = (Vec::new(), Vec::new(), Vec::new());
     if let Some(path) = &path {
         match read_db(path, since) {
-            Ok((db, replies)) => {
-                buckets = db;
+            Ok((db, spans, replies)) => {
+                (buckets, work) = (db, spans);
                 notes.push(format!("{replies} assistant replies read"));
             }
             Err(err) if pi.is_none() => {
@@ -80,22 +81,26 @@ pub(super) fn read(since: i64, _now: i64, scan: Scan) -> SourceRead {
     if notes.is_empty() {
         return SourceRead::not_set_up("opencode", "No OpenCode history on this machine.");
     }
-    SourceRead::ok("opencode", buckets, notes.join(", "))
+    SourceRead {
+        work,
+        ..SourceRead::ok("opencode", buckets, notes.join(", "))
+    }
 }
 
-fn read_db(path: &Path, since: i64) -> rusqlite::Result<(Vec<HourBucket>, u64)> {
+fn read_db(path: &Path, since: i64) -> rusqlite::Result<(Vec<HourBucket>, Vec<Span>, u64)> {
     let db = super::sqlite::open_read_only(path)?;
     let mut query =
         db.prepare("SELECT time_created, data FROM message WHERE time_created >= ?1")?;
     let mut rows = query.query([since * 1000])?;
     let mut totals: HashMap<(i64, String), HourBucket> = HashMap::new();
-    let mut replies = 0;
+    let (mut work, mut replies) = (Vec::new(), 0);
     while let Some(row) = rows.next()? {
         let created: i64 = row.get(0)?;
         let raw = match row.get_ref(1)? {
             ValueRef::Text(b) | ValueRef::Blob(b) => b,
             _ => continue,
         };
+        work.extend(worked(raw));
         if let Some((at, model, tokens, turn)) = parse(raw, created) {
             if at >= since {
                 add_to(&mut totals, "opencode", &model, at, &tokens);
@@ -106,7 +111,16 @@ fn read_db(path: &Path, since: i64) -> rusqlite::Result<(Vec<HourBucket>, u64)> 
             }
         }
     }
-    Ok((totals.into_values().collect(), replies))
+    Ok((totals.into_values().collect(), work, replies))
+}
+
+/// When one assistant message was at work: it runs its own tools before it completes.
+fn worked(raw: &[u8]) -> Option<Span> {
+    let message: Message = serde_json::from_slice(raw).ok()?;
+    let time = message
+        .time
+        .filter(|_| message.role.as_deref() == Some("assistant"))?;
+    work::timed(time.created? as i64 / 1000, time.completed? as i64 / 1000)
 }
 
 /// Sessions (sub-agents too: each is an agent running) with a message in the
@@ -303,7 +317,7 @@ mod tests {
             )
             .unwrap();
         }
-        let (buckets, replies) = read_db(&path, 1_796_000_000).unwrap();
+        let (buckets, _, replies) = read_db(&path, 1_796_000_000).unwrap();
         assert_eq!(
             replies, 1,
             "user, empty, old and unreadable rows add nothing"
@@ -420,5 +434,19 @@ mod tests {
             .collect();
         assert_eq!(names, ["opencode.db"], "the read left no -wal/-shm behind");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_message_is_work_from_its_start_to_its_end() {
+        let row = |role: &str, time: &str| format!(r#"{{"role":"{role}","time":{time}}}"#);
+        let done = r#"{"created":1796186500000,"completed":1796186560000}"#;
+        let span = Some((1_796_186_500, 1_796_186_560));
+        assert_eq!(worked(row("assistant", done).as_bytes()), span);
+        assert_eq!(worked(row("user", done).as_bytes()), None);
+        // Still being written: counted once it ends.
+        assert_eq!(
+            worked(row("assistant", r#"{"created":1796186500000}"#).as_bytes()),
+            None
+        );
     }
 }
