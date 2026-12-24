@@ -26,7 +26,7 @@ Tokai does not sign in to anything itself. It reads the sign-in each tool alread
 | Codex settings (Checkup reads, Auto Fix writes) | `~/.codex/config.toml` | same | `%USERPROFILE%\.codex\config.toml` |
 | Omarchy theme (Settings → Theme → Omarchy) | `~/.local/state/omarchy/current/theme/colors.toml` and `current/theme.name` (watched, read-only) | none | none |
 | Tokai's own cache | `~/.cache/tokai` | `~/Library/Caches/tokai` | `%LOCALAPPDATA%\tokai` |
-| Tokai's settings and daily totals (`daily-totals.json`) | `~/.config/tokai` | `~/Library/Application Support/tokai` | `%APPDATA%\tokai` |
+| Tokai's settings, daily totals (`daily-totals.json`) and past limit resets (`limit-resets.json`) | `~/.config/tokai` | `~/Library/Application Support/tokai` | `%APPDATA%\tokai` |
 
 `CODEX_HOME` overrides the Codex folder on every OS. On Omarchy, when another Codex account is active, Tokai reads Codex's sign-in from that account's folder (`~/.local/state/omarchy/agents/accounts/codex/<id>/auth.json`; see [codex-accounts.md](codex-accounts.md)). `OPENCODE_DATA_DIR` overrides OpenCode's data folder (else `XDG_DATA_HOME/opencode`), and `AGY_HOME` overrides `~/.gemini/antigravity-cli`, and `GROK_HOME` overrides `~/.grok`.
 
@@ -75,7 +75,7 @@ Tokai does not sign in to anything itself. It reads the sign-in each tool alread
 | Codex settings (Checkup reads, Auto Fix writes) | `~/.codex/config.toml` | same | `%USERPROFILE%\.codex\config.toml` |
 | Omarchy theme (Settings → Theme → Omarchy) | `~/.local/state/omarchy/current/theme/colors.toml` and `current/theme.name` (watched, read-only) | none | none |
 | Tokai's own cache | `~/.cache/tokai` | `~/Library/Caches/tokai` | `%LOCALAPPDATA%\tokai` |
-| Tokai's settings and daily totals (`daily-totals.json`) | `~/.config/tokai` | `~/Library/Application Support/tokai` | `%APPDATA%\tokai` |
+| Tokai's settings, daily totals (`daily-totals.json`) and past limit resets (`limit-resets.json`) | `~/.config/tokai` | `~/Library/Application Support/tokai` | `%APPDATA%\tokai` |
 
 `CODEX_HOME` overrides the Codex folder on every OS. On Omarchy, when another Codex account is active, Tokai reads Codex's sign-in from that account's folder (`~/.local/state/omarchy/agents/accounts/codex/<id>/auth.json`; see [codex-accounts.md](codex-accounts.md)). `OPENCODE_DATA_DIR` overrides OpenCode's data folder (else `XDG_DATA_HOME/opencode`), and `AGY_HOME` overrides `~/.gemini/antigravity-cli`, and `GROK_HOME` overrides `~/.grok`.
 

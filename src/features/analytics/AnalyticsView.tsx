@@ -81,7 +81,7 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
   const lanes = () => layout()[section()];
   const viewCards = createMemo(() => Object.values(lanes()).flat());
   /** The view shows token history, so it says when that was read. */
-  const usesHistory = () => viewCards().some((card) => card !== "limits");
+  const usesHistory = () => viewCards().some((card) => card !== "limits" && card !== "reset-log");
   const showsRange = () => viewCards().some((card) => RANGE_CARDS.has(card));
   const [range, setRange] = createSignal<RangeKey>("7d");
   // Open on the last read (this session's or a saved one) while a fresh read runs.

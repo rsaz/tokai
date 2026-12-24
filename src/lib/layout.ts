@@ -152,7 +152,8 @@ export type CardId =
   | "active-agents"
   | "agent-peaks"
   | "models"
-  | "limits";
+  | "limits"
+  | "reset-log";
 
 /** Full width above the columns, the left and right columns, full width below. */
 export type Lane = "top" | "left" | "right" | "bottom";
@@ -187,6 +188,7 @@ export const CARD_TITLES: Record<CardId, string> = {
   "agent-peaks": "Agent peaks",
   models: "Models table",
   limits: "Limits by tool",
+  "reset-log": "Left at each reset",
 };
 
 /** Cards that follow the range picker (Today, 7D, 30D). */
@@ -207,7 +209,7 @@ export function defaultLayout(): Layout {
     usage: { top: ["stats"], left: ["tokens", "share", "top-models", "heatmap"], right: ["limits-now"], bottom: [] },
     live: { top: [], left: ["weekly-quota"], right: ["burn"], bottom: ["active-agents", "agent-peaks"] },
     models: { ...empty(), top: ["models"] },
-    limits: { ...empty(), top: ["limits"] },
+    limits: { ...empty(), top: ["limits", "reset-log"] },
   };
 }
 

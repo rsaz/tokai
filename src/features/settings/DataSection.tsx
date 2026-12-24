@@ -10,17 +10,17 @@ function cacheFolder(): string {
   return "~/.cache/tokai";
 }
 
-function totalsFile(): string {
+function savedFile(name: string): string {
   const ua = navigator.userAgent;
-  if (/Mac/i.test(ua)) return "~/Library/Application Support/tokai/daily-totals.json";
-  if (/Win/i.test(ua)) return "%APPDATA%\\tokai\\daily-totals.json";
-  return "~/.config/tokai/daily-totals.json";
+  if (/Mac/i.test(ua)) return `~/Library/Application Support/tokai/${name}`;
+  if (/Win/i.test(ua)) return `%APPDATA%\\tokai\\${name}`;
+  return `~/.config/tokai/${name}`;
 }
 
 const KEPT =
-  "Claude Code deletes its own logs, after 30 days unless you changed that, so its older days exist only in Tokai's daily totals. Deleting them cannot be undone; what the tools still have is counted again.";
+  "Claude Code deletes its own logs, after 30 days unless you changed that, so its older days exist only in Tokai's daily totals. No tool keeps what a limit had left at its past resets. Deleting both cannot be undone; the tokens the tools still have on record are counted again.";
 
-/** Deletes the daily totals, on a second click: Claude Code's older days cannot be counted again. */
+/** Deletes the daily totals and past resets, on a second click: neither can be read again in full. */
 function SavedHistory() {
   const [asking, setAsking] = createSignal(false);
   const [note, setNote] = createSignal("");
@@ -38,7 +38,7 @@ function SavedHistory() {
   return (
     <Setting
       label="Saved usage history"
-      find="delete clear erase reset daily totals 12 months 24 months long range"
+      find="delete clear erase reset daily totals 12 months 24 months long range limit resets left"
       live
       hint={note() || KEPT}
     >
@@ -86,8 +86,14 @@ export default function DataSection() {
             Deleting that folder is safe; Tokai rebuilds it.
           </li>
           <li>
-            For the 90D, 12M and 24M charts it saves daily totals in <code>{totalsFile()}</code>: the day, tool, model,
-            and token and request counts. No prompts, files or project names. Days older than 24 months are dropped.
+            For the 90D, 12M and 24M charts it saves daily totals in <code>{savedFile("daily-totals.json")}</code>: the
+            day, tool, model, and token and request counts. No prompts, files or project names. Days older than 24
+            months are dropped.
+          </li>
+          <li>
+            For Limits → Left at each reset it saves one line per finished limit window in{" "}
+            <code>{savedFile("limit-resets.json")}</code>: the tool, the limit, when it reset and the last percentage
+            read. 5-hour windows are dropped after 90 days, longer ones after 24 months, so the file stays small.
           </li>
         </ul>
       </Setting>

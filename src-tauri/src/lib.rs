@@ -19,6 +19,7 @@ mod omarchy_theme;
 mod pace;
 mod providers;
 mod push;
+mod reset_log;
 mod tray;
 mod update;
 mod window;
@@ -250,6 +251,7 @@ pub fn run() {
             commands::get_daily_totals,
             commands::fill_daily_totals,
             commands::delete_daily_totals,
+            commands::get_reset_log,
             commands::get_active_sessions,
             commands::get_checkup,
             commands::apply_repairs,

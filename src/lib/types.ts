@@ -136,6 +136,17 @@ export type DayTotals = Pick<
   cents?: number;
 };
 
+/** One finished window of one limit, as last read before its reset (`reset_log.rs`, issue 168). */
+export type ResetWindow = {
+  source: Exclude<SourceId, "all">;
+  label: string;
+  resetsAt: number;
+  windowSecs: number;
+  usedPercent: number;
+  /** When that percentage was read. */
+  seenAt: number;
+};
+
 export type UsageHistory = {
   buckets: HourBucket[];
   sources: HistorySource[];
