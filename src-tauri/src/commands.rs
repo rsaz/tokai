@@ -102,6 +102,12 @@ pub(crate) fn enter_analytics_mode(app: AppHandle) -> Result<(), String> {
     window::enter_analytics_mode(&app).map_err(|e| e.to_string())
 }
 
+/// Back to panel starts: Analytics is kept as it is now (#176).
+#[tauri::command]
+pub(crate) fn leave_analytics(app: AppHandle) {
+    window::leave_analytics(&app);
+}
+
 #[tauri::command]
 pub(crate) fn cancel_panel_snap() {
     // Called by the panel when the user starts dragging it.

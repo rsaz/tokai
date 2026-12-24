@@ -60,6 +60,8 @@ pub(super) enum Place {
     Panel,
     /// Centered on the primary monitor.
     Analytics,
+    /// Analytics where it was left (#176): its top-left corner, physical px.
+    AnalyticsAt { x: i32, y: i32 },
     /// A dragged panel: its top-left corner at (`x`, `top`), physical px.
     Kept { x: i32, top: i32 },
 }
@@ -67,7 +69,7 @@ pub(super) enum Place {
 impl Place {
     pub(super) fn name(self) -> &'static str {
         match self {
-            Place::Analytics => "analytics",
+            Place::Analytics | Place::AnalyticsAt { .. } => "analytics",
             Place::Panel | Place::Kept { .. } => "panel",
         }
     }
@@ -79,23 +81,23 @@ pub(super) fn clamp_into(start: i32, len: u32, lo: i32, span: u32) -> i32 {
     start.min(lo + span as i32 - len as i32).max(lo)
 }
 
+/// How many square pixels two areas share.
+pub(super) fn overlap_area(a: Rect, b: Rect) -> i64 {
+    let shared = |a0: i32, al: u32, b0: i32, bl: u32| {
+        i64::from((a0 + al as i32).min(b0 + bl as i32) - a0.max(b0)).max(0)
+    };
+    shared(a.0, a.2, b.0, b.2) * shared(a.1, a.3, b.1, b.3)
+}
+
 /// The screen (x, y, w, h) that holds most of the window, or None when the
 /// window is on none of them (its monitor was unplugged).
 pub(super) fn best_overlap(
     win: (i32, i32, u32, u32),
     screens: &[(i32, i32, u32, u32)],
 ) -> Option<(i32, i32, u32, u32)> {
-    let overlap = |a0: i32, al: u32, b0: i32, bl: u32| {
-        i64::from((a0 + al as i32).min(b0 + bl as i32) - a0.max(b0)).max(0)
-    };
     screens
         .iter()
-        .map(|&s| {
-            (
-                overlap(win.0, win.2, s.0, s.2) * overlap(win.1, win.3, s.1, s.3),
-                s,
-            )
-        })
+        .map(|&s| (overlap_area(win, s), s))
         .filter(|&(area, _)| area > 0)
         .max_by_key(|&(area, _)| area)
         .map(|(_, s)| s)
