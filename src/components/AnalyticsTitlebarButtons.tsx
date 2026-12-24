@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createSignal, onCleanup, onMount } from "solid-js";
 import { applyZoom, bindAnalyticsKeys, storedZoom } from "../lib/analyticsDisplay";
 import { closePanel, toggleAnalyticsMaximize, watchAnalyticsWindowState } from "../lib/windowMode";
+import AnalyticsCornerGrips from "./AnalyticsCornerGrips";
 import { BackIcon, CloseIcon } from "./icons";
 
 function MinimizeIcon() {
@@ -48,7 +49,7 @@ export function BackToPanel(props: { onClick: () => void }) {
 
 /**
  * The top bar's right end: minimize, maximize and close. Also owns the window's
- * zoom (Ctrl/Cmd +, -, 0) and full screen (F11).
+ * zoom (Ctrl/Cmd +, -, 0), full screen (F11) and corner grips.
  */
 export default function AnalyticsTitlebarButtons() {
   const [maximized, setMaximized] = createSignal(false);
@@ -69,6 +70,7 @@ export default function AnalyticsTitlebarButtons() {
 
   return (
     <div class="analytics__caption-buttons" data-no-drag>
+      <AnalyticsCornerGrips />
       <button type="button" class="analytics__caption-btn" title="Minimize" aria-label="Minimize" onClick={minimize}>
         <MinimizeIcon />
       </button>
