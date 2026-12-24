@@ -7,6 +7,17 @@
 // Markup: <figure class="demo" data-demo="hero|usage|live|checkup"
 //   data-src="demo/?…" data-w="384" data-h="784"> with the screenshot inside.
 
+// The words the tours look for, in the app's other languages (src/locales/): a
+// visitor can switch the demo's language, and a replay or the next demo keeps it.
+const WORDS = {
+  "All Sources": ["Todas as fontes", "Todas las fuentes"],
+  "Other models": ["Outros modelos", "Otros modelos"],
+  "Auto Fix": ["Correção automática", "Corrección automática"],
+  "Cancel": ["Cancelar"],
+  "All": ["Todos"],
+};
+const inAnyLanguage = (label) => [label, ...(WORDS[label] ?? [])];
+
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // The demo keeps its settings in this origin's localStorage, like the app.
@@ -87,7 +98,7 @@ class Demo {
       "click",
       (event) => {
         const hit = event.target.closest?.("button");
-        if (!hit || !(hit.textContent.includes("Open Analytics") || hit.classList.contains("use-first"))) return;
+        if (!hit || !(hit.classList.contains("panel__analytics") || hit.classList.contains("use-first"))) return;
         event.preventDefault();
         event.stopPropagation();
         document.getElementById("analytics-title")?.closest("section")?.scrollIntoView({
@@ -156,8 +167,9 @@ class Demo {
   /** The first button in the demo whose text (or title) contains `label`. */
   button(label, scope = "button") {
     const doc = this.frame.contentDocument;
-    return [...doc.querySelectorAll(scope)].find(
-      (el) => el.textContent.trim().includes(label) || el.getAttribute("title")?.includes(label),
+    const words = inAnyLanguage(label);
+    return [...doc.querySelectorAll(scope)].find((el) =>
+      words.some((word) => el.textContent.trim().includes(word) || el.getAttribute("title")?.includes(word)),
     );
   }
 
@@ -168,7 +180,7 @@ class Demo {
   /** Picks `label` in the first <select> that offers it (the burn gauge's limit). */
   choose(label) {
     for (const select of this.frame.contentDocument.querySelectorAll("select")) {
-      const option = [...select.options].find((o) => o.textContent.includes(label));
+      const option = [...select.options].find((o) => inAnyLanguage(label).some((word) => o.textContent.includes(word)));
       if (!option) continue;
       select.value = option.value;
       select.dispatchEvent(new Event("change", { bubbles: true }));
