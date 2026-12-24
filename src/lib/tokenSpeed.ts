@@ -7,6 +7,8 @@
  */
 
 import { compact } from "./history.ts";
+import { t } from "./i18n.ts";
+import { dateLocale, decimal } from "./language.ts";
 import { idleText, TOOL_NAMES } from "./sessions.ts";
 import type { ActiveSession, HourBucket } from "./types.ts";
 
@@ -16,8 +18,6 @@ export const IDLE_SECS = 120;
 /** Tools whose logs say when a reply starts and ends. */
 const TIMED: ReadonlySet<string> = new Set(["claude", "codex", "opencode"]);
 
-const END_TO_END = "End to end: includes the wait for the first token.";
-
 /** Output tokens per second, or undefined with no timed output. */
 export function tokPerSec(output: number, ms: number): number | undefined {
   return output > 0 && ms > 0 ? (output * 1000) / ms : undefined;
@@ -26,18 +26,18 @@ export function tokPerSec(output: number, ms: number): number | undefined {
 /** "24 t/s", "7.5 t/s", or a dash. */
 export function speedText(tokS: number | undefined): string {
   if (tokS === undefined) return "—";
-  return `${tokS < 10 ? tokS.toFixed(1) : Math.round(tokS)} t/s`;
+  return t("speed.value", { rate: tokS < 10 ? decimal(tokS, 1) : Math.round(tokS) });
 }
 
 function duration(ms: number): string {
-  return ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : idleText(ms / 1000);
+  return ms < 60_000 ? `${decimal(ms / 1000, 1)} s` : idleText(ms / 1000);
 }
 
 /** Why a row has no speed. */
 function noSpeed(source: string): string {
   return TIMED.has(source)
-    ? "No timed turn yet: turns under 20 output tokens or 0.1 s are left out."
-    : `${TOOL_NAMES[source as ActiveSession["source"]] ?? source} does not record when a reply starts and ends, so Tokai shows no speed.`;
+    ? t("speed.noTurn")
+    : t("speed.notRecorded", { tool: TOOL_NAMES[source as ActiveSession["source"]] ?? source });
 }
 
 export type LiveSpeed = { text: string; idle: boolean; title: string };
@@ -47,20 +47,19 @@ export function liveSpeed(s: ActiveSession, now: number): LiveSpeed {
   if (s.lastTurnTokS === undefined) return { text: "—", idle: false, title: noSpeed(s.source) };
   const quiet = now - (s.lastTurnAt ?? s.lastAt);
   const idle = quiet >= IDLE_SECS;
-  const last =
-    s.lastTurnOutput !== undefined && s.lastTurnMs !== undefined
-      ? ` (${s.lastTurnOutput.toLocaleString()} out in ${duration(s.lastTurnMs)})`
-      : "";
+  const speed = speedText(s.lastTurnTokS);
+  const tokens = s.lastTurnOutput?.toLocaleString(dateLocale());
+  const burn = s.source === "claude" && s.subagentCount ? "speed.burnWith" : "speed.burn";
   const lines = [
-    `Last turn: ${speedText(s.lastTurnTokS)}${last}`,
-    s.recentTokS !== undefined ? `Recent average: ${speedText(s.recentTokS)}` : "",
-    s.burnPerMin !== undefined
-      ? `Last 5 minutes: ${compact(s.burnPerMin)} tokens/min${s.source === "claude" && s.subagentCount ? ", subagents included" : ""}`
-      : "",
-    idle ? `Idle ${idleText(quiet)}: no new turn since.` : "",
-    END_TO_END,
+    tokens !== undefined && s.lastTurnMs !== undefined
+      ? t("speed.lastOf", { speed, tokens, time: duration(s.lastTurnMs) })
+      : t("speed.last", { speed }),
+    s.recentTokS !== undefined ? t("speed.recent", { speed: speedText(s.recentTokS) }) : "",
+    s.burnPerMin !== undefined ? t(burn, { tokens: compact(s.burnPerMin) }) : "",
+    idle ? t("speed.idle", { time: idleText(quiet) }) : "",
+    t("speed.endToEnd"),
   ];
-  return { text: speedText(s.lastTurnTokS), idle, title: lines.filter(Boolean).join("\n") };
+  return { text: speed, idle, title: lines.filter(Boolean).join("\n") };
 }
 
 export type ModelSpeed = { text: string; title: string };
@@ -73,6 +72,6 @@ export function modelSpeed(row: Pick<HourBucket, "source" | "timedOutput" | "tim
   if (tokS === undefined) return { text: "—", title: noSpeed(row.source) };
   return {
     text: speedText(tokS),
-    title: `${compact(output)} output tokens in ${duration(ms)} of timed turns.\n${END_TO_END}`,
+    title: `${t("speed.average", { tokens: compact(output), time: duration(ms) })}\n${t("speed.endToEnd")}`,
   };
 }

@@ -1,9 +1,9 @@
 {
   "lines": {
-    "src/components/QuickPanel.tsx": 559,
+    "src/components/QuickPanel.tsx": 525,
     "src/styles/analytics.css": 1011,
     "src/styles/panel.css": 1073,
-    "src-tauri/src/alerts.rs": 710,
+    "src-tauri/src/alerts.rs": 684,
     "src-tauri/src/providers/claude/map.rs": 493,
     "src-tauri/src/providers/claude/oauth.rs": 517,
     "src-tauri/src/providers/codex/map.rs": 577,

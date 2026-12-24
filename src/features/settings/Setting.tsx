@@ -9,7 +9,11 @@ import {
   Show,
   useContext,
 } from "solid-js";
+import { english, type TextKey, t } from "../../lib/i18n";
 import { highlightParts, matches } from "./search";
+
+/** Search words for a row, in the chosen language and in English: people type either. */
+const wordsOf = (find: TextKey | undefined) => (find ? `${t(find)} ${english(find)}` : "");
 
 /**
  * The pieces every Settings section is built from. A section, a group and a row each
@@ -20,7 +24,7 @@ import { highlightParts, matches } from "./search";
 
 type Scope = {
   /** The titles above, and this scope's own: part of every row's search text. */
-  path: string;
+  path: Accessor<string>;
   /** Counts a member's kept rows in this scope's total, until the member is gone. */
   join: (count: Accessor<number>) => void;
 };
@@ -31,7 +35,7 @@ const ScopeContext = createContext<Scope>();
 /** Each section's kept rows, by id, for the section links. */
 export const CountsContext = createContext<(id: string, count: Accessor<number>) => void>();
 
-function makeScope(path: string): Scope & { count: Accessor<number> } {
+function makeScope(path: Accessor<string>): Scope & { count: Accessor<number> } {
   const [members, setMembers] = createSignal<Accessor<number>[]>([]);
   const count = createMemo(() => members().reduce((n, m) => n + m(), 0));
   const join = (member: Accessor<number>) => {
@@ -54,8 +58,10 @@ export function Highlight(props: { text: string }) {
 export type SettingProps = {
   label: string;
   hint?: JSX.Element;
-  /** Extra search words: synonyms people may type ("autostart", "transparency"). */
-  find?: string;
+  /** Extra search words: synonyms people may type ("autostart", "transparency"), a `find.*` text. */
+  find?: TextKey;
+  /** Names the row holds that a search should find too (the cards in Layout). */
+  holds?: string;
   /** The label names this control (`<label for>`). */
   labelFor?: string;
   /** The label's id, for a control's aria-labelledby. */
@@ -76,7 +82,7 @@ export function Setting(props: SettingProps) {
   const words = useContext(QueryContext);
   const scope = useContext(ScopeContext);
   const text = () =>
-    `${scope?.path ?? ""} ${props.label} ${typeof props.hint === "string" ? props.hint : ""} ${props.find ?? ""}`;
+    `${scope?.path() ?? ""} ${props.label} ${typeof props.hint === "string" ? props.hint : ""} ${wordsOf(props.find)} ${props.holds ?? ""}`;
   const kept = createMemo(() => matches(text(), words()));
   scope?.join(() => (kept() ? 1 : 0));
   const label = () => <Highlight text={props.label} />;
@@ -138,9 +144,9 @@ export function SwitchSetting(
 }
 
 /** Rows under a small heading inside a section. The heading hides with its last row. */
-export function SettingsGroup(props: { title: string; find?: string; dim?: boolean; children: JSX.Element }) {
+export function SettingsGroup(props: { title: string; find?: TextKey; dim?: boolean; children: JSX.Element }) {
   const parent = useContext(ScopeContext);
-  const scope = makeScope(`${parent?.path ?? ""} ${props.title} ${props.find ?? ""}`);
+  const scope = makeScope(() => `${parent?.path() ?? ""} ${props.title} ${wordsOf(props.find)}`);
   parent?.join(scope.count);
   return (
     <div class={`settings-group${props.dim ? " is-disabled" : ""}`} classList={{ "is-empty": scope.count() === 0 }}>
@@ -156,12 +162,12 @@ export function SettingsGroup(props: { title: string; find?: string; dim?: boole
 export function SettingsSection(props: {
   id: string;
   title: string;
-  find?: string;
+  find?: TextKey;
   intro?: JSX.Element;
   children: JSX.Element;
 }) {
   const report = useContext(CountsContext);
-  const scope = makeScope(`${props.title} ${props.find ?? ""}`);
+  const scope = makeScope(() => `${props.title} ${wordsOf(props.find)}`);
   report?.(props.id, scope.count);
   return (
     <section

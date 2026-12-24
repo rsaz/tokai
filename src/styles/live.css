@@ -275,6 +275,7 @@
 
 .peaks__top {
   margin: 0;
+  white-space: nowrap;
   color: var(--tokai-muted);
   font-size: 12px;
 }

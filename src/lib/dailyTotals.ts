@@ -5,6 +5,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { createSignal } from "solid-js";
+import { t } from "./i18n.ts";
 import type { DayTotals, HourBucket, SourceId } from "./types";
 
 type ProviderSource = Exclude<SourceId, "all">;
@@ -60,6 +61,8 @@ export function recordStarts(
 export function fillText(steps: FillStep[], names: Record<ProviderSource, string>): string | null {
   const left = steps.filter((s) => s.done < s.total);
   if (!left.length) return null;
-  const parts = left.map((s) => names[s.source] + (s.total > 1 ? ` (${s.done} of ${s.total} months)` : ""));
-  return `Reading older records, once: ${parts.join(", ")}`;
+  const tools = left.map((s) =>
+    s.total > 1 ? t("long.months", { tool: names[s.source], done: s.done, total: s.total }) : names[s.source],
+  );
+  return t("long.reading", { tools: tools.join(", ") });
 }

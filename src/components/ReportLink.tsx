@@ -1,3 +1,4 @@
+import { t } from "../lib/i18n";
 import { osName, reportUrl } from "../lib/reportIssue";
 import type { UsageSnapshot } from "../lib/types";
 import { openPage } from "../lib/updates";
@@ -13,6 +14,8 @@ export type ReportedTool = {
   source: keyof NonNullable<UsageSnapshot["checks"]>;
   name: string;
   note?: string | null;
+  /** The note as the tool gave it, when `note` is translated: the issue stays in English. */
+  reason?: string;
 };
 
 export default function ReportLink(props: { snapshot: UsageSnapshot; tool: ReportedTool; status: string }) {
@@ -22,7 +25,7 @@ export default function ReportLink(props: { snapshot: UsageSnapshot; tool: Repor
       reportUrl({
         tool: props.tool.name,
         status: props.status,
-        note: props.tool.note ?? undefined,
+        note: props.tool.reason ?? props.tool.note ?? undefined,
         checks: props.snapshot.checks?.[props.tool.source],
         version: __APP_VERSION__,
         os: osName(navigator.userAgent),
@@ -31,7 +34,7 @@ export default function ReportLink(props: { snapshot: UsageSnapshot; tool: Repor
   };
   return (
     <button type="button" class="report-link" onClick={open}>
-      Report this problem
+      {t("report.link")}
     </button>
   );
 }

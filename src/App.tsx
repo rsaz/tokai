@@ -1,10 +1,11 @@
 import { listen } from "@tauri-apps/api/event";
-import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import HoverTip from "./components/HoverTip";
 import QuickPanel from "./components/QuickPanel";
 import AnalyticsView from "./features/analytics/AnalyticsView";
 import { PanelOrTakeover, TakeoverDialog } from "./features/updates/Takeover";
 import { createReadableFloor } from "./lib/backdrop";
+import { t } from "./lib/i18n";
 import { readStartView, resolveStartView } from "./lib/layout";
 import { createOmarchyFollow } from "./lib/omarchyTheme";
 import { createLiveSnapshot, createRefreshSchedule } from "./lib/resetTimers";
@@ -19,7 +20,7 @@ import {
   getThemeById,
   storeAppearance,
 } from "./lib/theme";
-import { showTray } from "./lib/trayIcons";
+import { createTraySync } from "./lib/traySync";
 import type { AppView, UsageSnapshot } from "./lib/types";
 import {
   checkingSnapshot,
@@ -125,8 +126,8 @@ export default function App() {
       if (!refreshCancelled && !haveLiveSnapshot) {
         if (savedAt() !== null) setRefreshFailed(true);
         else if (snapshot().providers.length)
-          setSnapshot(expirePending(snapshot(), `No answer in time. ${String(err)}`));
-        else setSnapshot(emptySnapshot(`Could not load usage. ${String(err)}`));
+          setSnapshot(expirePending(snapshot(), t("panel.noAnswer", { error: String(err) })));
+        else setSnapshot(emptySnapshot(t("panel.loadFailed", { error: String(err) })));
       }
     } finally {
       refreshInFlight = false;
@@ -175,12 +176,7 @@ export default function App() {
   // The panel and Analytics count down between reads (#79); the tray follows each read, so its menus aren't rebuilt every minute.
   const shown = createLiveSnapshot(snapshot);
 
-  // The tray tooltip, status line, dot and rings follow each complete snapshot.
-  createEffect(() => {
-    const current = snapshot();
-    if (current.pending?.length || !current.providers.length || isBrowserPreview) return;
-    showTray(current, themeId());
-  });
+  createTraySync(snapshot, themeId);
 
   createRefreshSchedule(refreshMs, snapshot, () => void refreshSnapshot());
 

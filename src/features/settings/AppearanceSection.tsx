@@ -1,5 +1,6 @@
 import InfoTip from "../../components/InfoTip";
 import { readability } from "../../lib/backdrop";
+import { t } from "../../lib/i18n";
 import { effectiveOpacity } from "../../lib/readability";
 import { type Appearance, MIN_OPACITY, WHOLE_WINDOW_OPACITY } from "../../lib/theme";
 import { Setting, SettingsSection, SwitchSetting } from "./Setting";
@@ -16,54 +17,39 @@ export default function AppearanceSection(props: {
   const set = (patch: Partial<Appearance>) => props.onAppearanceChange({ ...a(), ...patch });
   const percent = () => Math.round(a().opacity * 100);
   const readableHint = () => {
-    if (!a().readable) return "Off: Tokai uses exactly the opacity above.";
+    if (!a().readable) return t("look.readable.off");
     const info = readability();
-    if (!a().translucent || !info) return "Raises opacity when the desktop behind Tokai would wash the text out.";
+    if (!a().translucent || !info) return t("look.readable.idle");
     const now = Math.round(effectiveOpacity(a(), info.floor) * 100);
-    const least = `at least ${Math.round(info.floor * 100)}% (now ${now}%)`;
-    if (info.fromDesktop) return `Follows the desktop around Tokai: opacity stays ${least}.`;
-    if (!info.supported)
-      return `This desktop does not let Tokai see what is behind it, so opacity stays ${least}, readable on any background.`;
-    return `Opacity stays ${least} until Tokai can read the desktop.`;
+    const least = Math.round(info.floor * 100);
+    if (info.fromDesktop) return t("look.readable.follows", { least, now });
+    return t(info.supported ? "look.readable.waiting" : "look.readable.blind", { least, now });
   };
 
   return (
-    <SettingsSection id="appearance" title="Appearance" find="look style">
-      <Setting
-        label="Theme"
-        find="color colour dark palette omarchy look"
-        hint="Chart colors stay readable on every theme."
-        stack
-      >
+    <SettingsSection id="appearance" title={t("set.title.appearance")} find="find.appearance">
+      <Setting label={t("look.theme")} find="find.theme" hint={t("look.theme.hint")} stack>
         <ThemePicker value={props.themeId} onChange={props.onThemeChange} />
       </Setting>
       <SwitchSetting
         id="translucent-label"
-        label="Translucent window"
-        find="transparency transparent see-through glass blur wallpaper desktop background"
+        label={t("look.translucent")}
+        find="find.translucent"
         info={
           <InfoTip
-            text={
-              WHOLE_WINDOW_OPACITY
-                ? "See your desktop through Tokai. On Linux the window manager fades the whole window, text included, because Linux WebKit cannot draw see-through backgrounds reliably. Needs a compositing desktop (GNOME and KDE both are)."
-                : "See your desktop through Tokai. Backgrounds turn see-through while text stays solid."
-            }
-            label="About translucency"
+            text={t(WHOLE_WINDOW_OPACITY ? "look.translucent.linuxInfo" : "look.translucent.info")}
+            label={t("look.translucent.about")}
           />
         }
-        hint={
-          WHOLE_WINDOW_OPACITY
-            ? "On Linux the whole window fades, text included."
-            : "Backgrounds turn see-through; text stays solid."
-        }
+        hint={t(WHOLE_WINDOW_OPACITY ? "look.translucent.linux" : "look.translucent.hint")}
         on={a().translucent}
         onToggle={() => set({ translucent: !a().translucent })}
       />
       <Setting
-        label="Opacity"
+        label={t("look.opacity")}
         labelFor="opacity-range"
-        find="transparency transparent see-through alpha"
-        hint="Lower is more see-through."
+        find="find.opacity"
+        hint={t("look.opacity.hint")}
         dim={!a().translucent}
       >
         <div class="setting__range">
@@ -82,8 +68,8 @@ export default function AppearanceSection(props: {
       </Setting>
       <SwitchSetting
         id="readable-label"
-        label="Keep text readable"
-        find="contrast legible accessibility opacity floor"
+        label={t("look.readable")}
+        find="find.readable"
         hint={readableHint()}
         live
         on={a().readable}

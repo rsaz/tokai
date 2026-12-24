@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { t } from "../../lib/i18n";
 
 export type SectionLink = { id: string; title: string };
 
@@ -23,8 +24,8 @@ export default function SettingsHead(props: {
     <div class="settings-head" ref={props.headRef}>
       <div class="settings-head__top">
         <div>
-          <h1 class="analytics__title">Settings</h1>
-          <p class="analytics__subtitle">Saved on this computer. Changes apply right away.</p>
+          <h1 class="analytics__title">{t("nav.settings")}</h1>
+          <p class="analytics__subtitle">{t("set.subtitle")}</p>
         </div>
         <label class="settings-search">
           <svg class="settings-search__icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -35,8 +36,8 @@ export default function SettingsHead(props: {
             ref={props.searchRef}
             type="search"
             class="settings-search__input"
-            placeholder="Search settings"
-            aria-label="Search settings"
+            placeholder={t("set.search")}
+            aria-label={t("set.search")}
             aria-keyshortcuts="Control+F /"
             autocomplete="off"
             spellcheck={false}
@@ -56,7 +57,7 @@ export default function SettingsHead(props: {
           </Show>
         </label>
       </div>
-      <nav class="settings-nav" aria-label="Settings sections">
+      <nav class="settings-nav" aria-label={t("set.sections")}>
         <For each={props.sections}>
           {(s) => (
             <button

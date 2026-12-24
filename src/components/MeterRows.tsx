@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { detailText, labelText } from "../lib/i18n";
 import type { SourceId, UsageLimit } from "../lib/types";
 import { ModelMark } from "./icons";
 import { MeterBar } from "./ProgressBar";
@@ -34,15 +35,15 @@ export default function MeterRows(props: { rows: MeterRow[] }) {
               when={!row.info}
               fallback={
                 <>
-                  <span class="model-row__name">{row.label}</span>
+                  <span class="model-row__name">{labelText(row.label)}</span>
                   <span class="model-row__value">{row.detail}</span>
                 </>
               }
             >
               <div class="model-row__copy">
-                <span class="model-row__name">{row.label}</span>
+                <span class="model-row__name">{labelText(row.label)}</span>
                 <Show when={row.detail}>
-                  <span class="model-row__detail">{row.detail}</span>
+                  <span class="model-row__detail">{detailText(row.detail ?? "")}</span>
                 </Show>
               </div>
               <MeterBar usedPercent={row.usedPercent} limit={row.limit} />

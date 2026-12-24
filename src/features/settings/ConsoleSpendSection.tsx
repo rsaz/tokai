@@ -1,5 +1,6 @@
 import { createResource, createSignal, Show } from "solid-js";
 import { consoleKeyHint, removeConsoleKey, saveConsoleKey } from "../../lib/consoleKey";
+import { t, tAround, toldText } from "../../lib/i18n";
 import { isBrowserPreview } from "../../lib/usage";
 import { Setting, SettingsSection } from "./Setting";
 
@@ -19,9 +20,9 @@ export default function ConsoleSpendSection() {
     try {
       setHint(await saveConsoleKey(draft()));
       setDraft("");
-      setNote("Saved. The API row on the Claude card fills in after the next refresh.");
+      setNote(t("console.saved"));
     } catch (err) {
-      setNote(`Could not save: ${String(err)}`);
+      setNote(t("set.saveFailed", { error: toldText(String(err)) }));
     }
   }
 
@@ -29,23 +30,22 @@ export default function ConsoleSpendSection() {
     try {
       await removeConsoleKey();
       setHint(null);
-      setNote("Removed. The API row shows the included credit again.");
+      setNote(t("console.removed"));
     } catch (err) {
-      setNote(`Could not remove: ${String(err)}`);
+      setNote(t("set.removeFailed", { error: String(err) }));
     }
   }
 
   return (
     <SettingsSection
       id="console"
-      title="Claude Console spend"
-      find="api admin key anthropic cost analytics spend billing"
+      title={t("console.title")}
+      find="find.console"
       intro={
         <>
-          Fills the API row on the Claude card with this month's Console spend, read from Anthropic's Cost Analytics. It
-          needs an Admin API key from a Console organization (or a <code>read:analytics</code> key on Claude
-          Enterprise). An Admin key can manage your whole organization: use one you can revoke. Tokai keeps it in a file
-          only you can read on this computer and sends it only to Anthropic's cost endpoint.
+          {tAround("console.intro", "scope")[0]}
+          <code>read:analytics</code>
+          {tAround("console.intro", "scope")[1]}
         </>
       }
     >
@@ -53,10 +53,10 @@ export default function ConsoleSpendSection() {
         when={saved()}
         fallback={
           <Setting
-            label="Admin API key"
+            label={t("console.key")}
             labelFor="console-admin-key"
             live
-            hint={note() || (isBrowserPreview ? "Saving keys needs the app." : "Not set. The API row stays a note.")}
+            hint={note() || t(isBrowserPreview ? "console.needsApp" : "console.notSet")}
           >
             <input
               id="console-admin-key"
@@ -74,19 +74,15 @@ export default function ConsoleSpendSection() {
               disabled={!draft().trim() || isBrowserPreview}
               onClick={() => void save()}
             >
-              Save
+              {t("set.save")}
             </button>
           </Setting>
         }
       >
         {(h) => (
-          <Setting
-            label="Admin API key"
-            live
-            hint={note() || `Saved (ending ${h()}). Spend is read at most every 15 minutes.`}
-          >
+          <Setting label={t("console.key")} live hint={note() || t("console.ending", { end: h() })}>
             <button type="button" class="analytics__back" onClick={() => void remove()}>
-              Remove
+              {t("set.remove")}
             </button>
           </Setting>
         )}

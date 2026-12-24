@@ -1,7 +1,8 @@
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import { detailText, labelText, t, whyText } from "../lib/i18n";
 import { resetTitle } from "../lib/resetClock";
 import type { ProviderUsage, SourceId, UsageLimit, UsageSnapshot } from "../lib/types";
-import { API_SEPARATE, staleLabel, unavailableNote, valueRows } from "../lib/usageRows";
+import { ageText, apiSeparate, staleLabel, unavailableNote, valueRows } from "../lib/usageRows";
 import { usageTone } from "../lib/usageTone";
 import CardHead from "./CardHead";
 import { ModelMark } from "./icons";
@@ -49,19 +50,21 @@ function compactDetail(detail: string): string {
 
 /** Reset time, or the row's own caption when it has one (money, counts). */
 function trailing(limit: UsageLimit): string {
-  if (limit.detail) return compactDetail(limit.detail);
+  if (limit.detail) return compactDetail(detailText(limit.detail));
   if (!limit.resetsIn || limit.resetsIn === "n/a" || limit.resetsIn === "unknown") return "";
   return limit.resetsIn;
 }
 
 /** On hover: the row's own caption in full, then when the limit resets. */
 function rowTitle(limit: UsageLimit): string | undefined {
-  return [limit.detail, resetTitle(limit)].filter(Boolean).join("\n") || undefined;
+  return [limit.detail && detailText(limit.detail), resetTitle(limit)].filter(Boolean).join("\n") || undefined;
 }
 
 /** "$200 included this month" -> "$200 incl.": the trailing column is narrow. */
 function shortApiDetail(detail: string): string {
-  return detail.replace(/ included this month$/, " incl.").replace(/^Separate from the plan$/, "separate");
+  if (detail === apiSeparate()) return t("api.separateShort");
+  const amount = /^(.+) included this month$/.exec(detail)?.[1];
+  return amount ? t("api.includedShort", { amount }) : detailText(detail);
 }
 
 /** Percent text stays quiet until a limit is half used. */
@@ -107,10 +110,10 @@ export default function UsageCards(props: {
       const api =
         source === "claude"
           ? props.snapshot.account.pockets.includes("api")
-            ? { used: k.apiUsedPercent, detail: k.apiDetail ?? API_SEPARATE }
+            ? { used: k.apiUsedPercent, detail: k.apiDetail ?? apiSeparate() }
             : null
           : provider?.hasApi
-            ? { used: null, detail: API_SEPARATE }
+            ? { used: null, detail: apiSeparate() }
             : null;
       // A provider missing from a loaded snapshot was never collected: treat it as not set up.
       const status = provider?.status ?? (provider ? "connected" : "not_set_up");
@@ -175,21 +178,18 @@ export default function UsageCards(props: {
   const statusLine = (): string | null => {
     if (props.savedAt !== null) {
       const age = figuresAge(props.savedAt);
-      return props.refreshFailed
-        ? `Couldn't refresh. Showing figures from ${age}.`
-        : `Showing figures from ${age}. Refreshing…`;
+      return t(props.refreshFailed ? "panel.figuresFromFailed" : "panel.figuresFrom", { age });
     }
     if (!props.firstRun) return null;
-    if (pending().length) {
-      return "Welcome. Tokai is looking for Claude Code, Codex, Cursor, OpenCode and Antigravity on this computer. It only reads what they already store.";
-    }
+    if (pending().length) return t("panel.welcome");
     const names = found().map((card) => TOOL_NAMES[card.source]);
-    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
-    return `Found ${list}.`;
+    const last = names[names.length - 1] ?? "";
+    const tools = names.length > 1 ? t("list.and", { list: names.slice(0, -1).join(", "), last }) : last;
+    return t("panel.found", { tools });
   };
 
   return (
-    <Show when={!loading()} fallback={<p class="panel__empty">{props.snapshot.account.planModeNote}</p>}>
+    <Show when={!loading()} fallback={<p class="panel__empty">{whyText(props.snapshot.account.planModeNote)}</p>}>
       <Show when={visible().length} fallback={<Welcome cards={cards()} onOpen={props.onOpen} />}>
         <Show when={statusLine()}>
           <p class="usage-cards__status" role="status">
@@ -213,10 +213,10 @@ export default function UsageCards(props: {
                     <div class={`usage-card__body${props.firstRun ? " usage-card__body--reveal" : ""}`}>
                       <Show when={card().identity.type || card().identity.option || card().stale}>
                         <div class="usage-card__account">
-                          <span class="usage-card__type">{card().identity.type}</span>
+                          <span class="usage-card__type">{labelText(card().identity.type ?? "")}</span>
                           <span class="usage-card__account-end">
                             <Show when={card().stale}>
-                              <span class="usage-stale" title="Live data could not be read; these are the last figures">
+                              <span class="usage-stale" title={t("panel.lastFigures")}>
                                 {card().stale}
                               </span>
                             </Show>
@@ -238,7 +238,7 @@ export default function UsageCards(props: {
                       <For each={card().limits}>
                         {(limit) => (
                           <div class="usage-line" data-tip={rowTitle(limit)}>
-                            <span class="usage-line__label">{limit.label}</span>
+                            <span class="usage-line__label">{labelText(limit.label)}</span>
                             <LimitBar limit={limit} />
                             <span class="usage-line__pct" style={{ color: percentColor(limit.usedPercent) }}>
                               {limit.usedPercent}%
@@ -254,7 +254,7 @@ export default function UsageCards(props: {
                       <For each={card().info}>
                         {(row) => (
                           <div class="usage-line usage-line--value" data-tip={row.title}>
-                            <span class="usage-line__label">{row.label}</span>
+                            <span class="usage-line__label">{labelText(row.label)}</span>
                             <span class="usage-line__value">{row.detail}</span>
                           </div>
                         )}
@@ -282,17 +282,14 @@ const TOOL_NAMES: Record<ProviderSource, string> = {
 /** "a moment ago", "12m ago", "3h ago", "2d ago". */
 function figuresAge(savedAt: number, nowMs = Date.now()): string {
   const secs = Math.max(0, Math.floor((nowMs - savedAt) / 1000));
-  if (secs < 60) return "a moment ago";
-  if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
-  if (secs < 86_400) return `${Math.floor(secs / 3600)}h ago`;
-  return `${Math.floor(secs / 86_400)}d ago`;
+  return secs < 60 ? t("ago.moment") : t("ago.time", { time: ageText(secs) });
 }
 
 /** A card whose tool has not answered yet. */
 function CheckingBody(props: { name: string }) {
   return (
     <div class="usage-card__body usage-card__checking" aria-busy="true">
-      <span class="usage-card__checking-label">Checking {props.name}…</span>
+      <span class="usage-card__checking-label">{t("note.checking", { tool: props.name })}</span>
       <span class="usage-skel" aria-hidden="true">
         <i style={{ width: "70%" }} />
         <i />
@@ -310,7 +307,7 @@ function CheckingBody(props: { name: string }) {
 /** The API row: a bar that fills once spend can be read. */
 function ApiLine(props: { api: NonNullable<Card["api"]> }) {
   return (
-    <div class="usage-line" title={props.api.detail}>
+    <div class="usage-line" title={detailText(props.api.detail)}>
       <span class="usage-line__label">API</span>
       <ProgressBar usedPercent={props.api.used ?? 0} tone={props.api.used == null ? "muted" : "semantic"} />
       <span class="usage-line__pct">{props.api.used == null ? "–" : `${props.api.used}%`}</span>
@@ -323,17 +320,15 @@ function ApiLine(props: { api: NonNullable<Card["api"]> }) {
 function Welcome(props: { cards: Card[]; onOpen: (source: ProviderSource) => void }) {
   return (
     <div class="usage-welcome" data-no-drag>
-      <p class="usage-welcome__title">Connect a coding tool</p>
-      <p class="usage-welcome__lead">
-        Tokai reads usage from the tools signed in on this machine. Nothing is set up yet.
-      </p>
+      <p class="usage-welcome__title">{t("welcome.title")}</p>
+      <p class="usage-welcome__lead">{t("welcome.lead")}</p>
       <For each={props.cards}>
         {(card) => (
           <button type="button" class="usage-welcome__row" onClick={() => props.onOpen(card.source)}>
             <ModelMark source={card.source} />
             <span class="usage-welcome__copy">
               <span class="usage-welcome__name">{card.name}</span>
-              <span class="usage-welcome__step">{card.reason}</span>
+              <span class="usage-welcome__step">{whyText(card.reason)}</span>
             </span>
           </button>
         )}

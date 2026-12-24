@@ -1,6 +1,9 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { type RangeKey, rangeStart } from "./historyRanges.ts";
+import { readText, t } from "./i18n.ts";
+import { dateLocale, decimal } from "./language.ts";
 import type { DayTotals, HistorySource, HourBucket, ResetWindow, SourceId, UsageHistory } from "./types";
+import { ageText as wholeUnit } from "./usageRows.ts";
 
 type ProviderSource = Exclude<SourceId, "all">;
 
@@ -31,7 +34,7 @@ export async function getUsageHistory(days = HISTORY_DAYS): Promise<UsageHistory
     });
   let timer = 0;
   const timeout = new Promise<never>((_, reject) => {
-    timer = window.setTimeout(() => reject(new Error("the history read is taking longer than usual")), TIMEOUT_MS);
+    timer = window.setTimeout(() => reject(new Error(t("analytics.readSlow"))), TIMEOUT_MS);
   });
   try {
     return await Promise.race([reading, timeout]);
@@ -119,7 +122,6 @@ function rememberHistory(history: UsageHistory) {
   }
 }
 
-/** How old a read is: "just now", "12m ago", "3h ago", "2d ago". */
 /** What the Analytics status line adds per source: failed reads and cut-short ones. */
 export function sourceNotes(
   sources: UsageHistory["sources"],
@@ -128,20 +130,21 @@ export function sourceNotes(
 ): string {
   return sources
     .map((s) => {
-      if (s.readAt) return `. ${names[s.source]} failed, showing its read from ${ageText(s.readAt, nowMs)}`;
-      if (s.status === "partial") return `. ${names[s.source]} history is incomplete: ${s.note}`;
-      if (s.status === "error") return `. ${names[s.source]} failed: ${s.note}`;
+      const tool = names[s.source];
+      if (s.readAt) return t("analytics.sourceOld", { tool, age: ageText(s.readAt, nowMs) });
+      if (s.status === "partial") return t("analytics.sourceShort", { tool, note: readText(s.note) });
+      if (s.status === "error") return t("analytics.sourceFailed", { tool, note: readText(s.note) });
       return "";
     })
+    .filter(Boolean)
+    .map((note) => `. ${note}`)
     .join("");
 }
 
+/** How old a read is: "just now", "12m ago", "3h ago", "2d ago". */
 export function ageText(readAt: number, nowMs = Date.now()): string {
   const age = Math.max(0, Math.floor(nowMs / 1000) - readAt);
-  if (age < 60) return "just now";
-  if (age < 3600) return `${Math.floor(age / 60)}m ago`;
-  if (age < 86_400) return `${Math.floor(age / 3600)}h ago`;
-  return `${Math.floor(age / 86_400)}d ago`;
+  return age < 60 ? t("ago.justNow") : t("ago.time", { time: wholeUnit(age) });
 }
 
 /** Tokens the model actually processed fresh: input, output and cache writes. Cache reads are separate. */
@@ -227,7 +230,7 @@ export function weekGrid(buckets: HourBucket[]): number[][] {
 /** "claude-opus-5-5" -> "Opus 5.5", "gpt-6.1-terra" -> "GPT-6.1 Terra", Cursor "default" -> "Auto", "opencode-go/deepseek-v4.1-flash" -> "Deepseek V4.1 Flash (opencode-go)". */
 export function modelName(raw: string): string {
   if (raw === "default") return "Auto";
-  if (raw === "unknown") return "Unknown model";
+  if (raw === "unknown") return t("models.unknown");
   // OpenCode ids are "provider/model": name the model, keep the provider beside it.
   const slash = raw.indexOf("/");
   if (slash > 0) return `${modelName(raw.slice(slash + 1))} (${raw.slice(0, slash)})`;
@@ -249,17 +252,13 @@ export function modelName(raw: string): string {
 
 /** 1284 -> "1,284", 12_900 -> "12.9K", 4_200_000 -> "4.2M", 1.2e9 -> "1.2B". */
 export function compact(n: number): string {
-  if (n < 10_000) return Math.round(n).toLocaleString();
-  const units: [number, string][] = [
-    [1e9, "B"],
-    [1e6, "M"],
-    [1e3, "K"],
-  ];
-  for (const [size, suffix] of units) {
-    if (n >= size) {
-      const v = n / size;
-      return `${v >= 100 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, "")}${suffix}`;
-    }
-  }
-  return String(n);
+  if (n < 10_000) return Math.round(n).toLocaleString(dateLocale());
+  const units = [
+    [1e9, "number.billion"],
+    [1e6, "number.million"],
+    [1e3, "number.thousand"],
+  ] as const;
+  const [size, unit] = units.find(([from]) => n >= from) ?? units[2];
+  const v = n / size;
+  return t(unit, { n: decimal(v, v >= 100 || v.toFixed(1).endsWith(".0") ? 0 : 1) });
 }

@@ -1,4 +1,5 @@
 import { type Accessor, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { t } from "../../lib/i18n";
 import type { Layout } from "../../lib/layout";
 import type { Appearance } from "../../lib/theme";
 import AppearanceSection from "./AppearanceSection";
@@ -19,14 +20,14 @@ type RefreshOption = { ms: number; label: string };
 
 /** The sections in the order they show, most-used first: the links at the top follow it. */
 const SECTIONS = [
-  { id: "essentials", title: "Essentials" },
-  { id: "notifications", title: "Notifications" },
-  { id: "appearance", title: "Appearance" },
-  { id: "rings", title: "Tray rings" },
-  { id: "layout", title: "Layout" },
-  { id: "console", title: "Console spend" },
-  { id: "updates", title: "Updates" },
-  { id: "data", title: "Your data" },
+  "essentials",
+  "notifications",
+  "appearance",
+  "rings",
+  "layout",
+  "console",
+  "updates",
+  "data",
 ] as const;
 
 /** A key typed into a field is the field's, not a shortcut. */
@@ -54,8 +55,8 @@ export default function SettingsPane(props: {
   const words = createMemo(() => queryWords(query()));
   const [counts, setCounts] = createSignal<Record<string, Accessor<number>>>({});
   const count = (id: string) => counts()[id]?.() ?? 0;
-  const total = () => SECTIONS.reduce((n, s) => n + count(s.id), 0);
-  const [active, setActive] = createSignal<string>(SECTIONS[0].id);
+  const total = () => SECTIONS.reduce((n, id) => n + count(id), 0);
+  const [active, setActive] = createSignal<string>(SECTIONS[0]);
   let pane: HTMLDivElement | undefined;
   let head: HTMLDivElement | undefined;
   let search: HTMLInputElement | undefined;
@@ -67,14 +68,14 @@ export default function SettingsPane(props: {
     const box = scroller();
     if (!box || !head) return;
     const line = box.getBoundingClientRect().top + head.offsetHeight + 24;
-    const shown = SECTIONS.filter((s) => count(s.id) > 0);
+    const shown = SECTIONS.filter((id) => count(id) > 0);
     const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
-    let current = shown[0]?.id ?? SECTIONS[0].id;
-    for (const s of shown) {
-      const el = document.getElementById(`settings-${s.id}`);
-      if (el && el.getBoundingClientRect().top <= line) current = s.id;
+    let current: string = shown[0] ?? SECTIONS[0];
+    for (const id of shown) {
+      const el = document.getElementById(`settings-${id}`);
+      if (el && el.getBoundingClientRect().top <= line) current = id;
     }
-    setActive(atEnd && shown.length ? shown[shown.length - 1].id : current);
+    setActive(atEnd && shown.length ? shown[shown.length - 1] : current);
   }
 
   function jump(id: string) {
@@ -112,7 +113,7 @@ export default function SettingsPane(props: {
       <CountsContext.Provider value={(id, n) => setCounts((all) => ({ ...all, [id]: n }))}>
         <div class="settings-pane" ref={pane}>
           <SettingsHead
-            sections={SECTIONS}
+            sections={SECTIONS.map((id) => ({ id, title: t(`set.title.${id}`) }))}
             query={query()}
             onQuery={find}
             searching={words().length > 0}
@@ -129,10 +130,10 @@ export default function SettingsPane(props: {
 
           <Show when={words().length > 0 && total() === 0}>
             <div class="card settings-empty" role="status">
-              <p>No setting matches “{query().trim()}”.</p>
+              <p>{t("set.noMatch", { query: query().trim() })}</p>
               <p class="setting__hint">
-                Try{" "}
-                <For each={["tray", "alerts", "theme"]}>
+                {t("set.try")}{" "}
+                <For each={[t("set.try.tray"), t("set.try.alerts"), t("set.try.theme")]}>
                   {(word) => (
                     <button type="button" class="settings-empty__try" onClick={() => find(word)}>
                       {word}

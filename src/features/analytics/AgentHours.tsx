@@ -8,6 +8,9 @@ import {
   workingShare,
   workOf,
 } from "../../lib/agentHours";
+import { t, tAround } from "../../lib/i18n";
+import { dateLocale } from "../../lib/language";
+import { cardTitle } from "../../lib/layout";
 import { clockTime } from "../../lib/resetClock";
 import { TOOL_NAMES } from "../../lib/sessions";
 import type { SourceId, ToolWork } from "../../lib/types";
@@ -24,16 +27,16 @@ export default function AgentHours(props: { work: ToolWork[]; source: SourceId; 
     <>
       <div class="live__head">
         <div>
-          <h2 class="card__title">Agent hours</h2>
-          <p class="live__sub">
-            An agent is working from the moment you send a prompt until its last step, tools included. All other time is
-            idle, also while you write the next prompt.
-          </p>
+          <h2 class="card__title">{cardTitle("agent-hours")}</h2>
+          <p class="live__sub">{t("hours.sub")}</p>
         </div>
         <Show when={worked()}>
           <p class="agent-hours__top">
-            <strong>{hoursText(averageDay(days(), props.now))}</strong> working a day ·{" "}
-            <strong>{workingShare(days())}%</strong> of the time
+            {tAround("hours.perDay", "hours")[0]}
+            <strong>{hoursText(averageDay(days(), props.now))}</strong>
+            {tAround("hours.perDay", "hours")[1]} · {tAround("hours.share", "share")[0]}
+            <strong>{workingShare(days())}%</strong>
+            {tAround("hours.share", "share")[1]}
           </p>
         </Show>
       </div>
@@ -42,8 +45,8 @@ export default function AgentHours(props: { work: ToolWork[]; source: SourceId; 
         fallback={
           <p class="chart-empty">
             {timed()
-              ? `No agent worked in the last ${DAYS} days.`
-              : `Not measured for ${TOOL_NAMES[props.source as Exclude<SourceId, "all">]}: only for Claude Code, Codex and OpenCode.`}
+              ? t("hours.none", { count: DAYS })
+              : t("hours.notTimed", { tool: TOOL_NAMES[props.source as Exclude<SourceId, "all">] })}
           </p>
         }
       >
@@ -54,10 +57,10 @@ export default function AgentHours(props: { work: ToolWork[]; source: SourceId; 
           </div>
         </div>
         <div class="agent-hours__legend">
-          <span class="is-working">Working: at least one agent</span>
-          <span class="is-idle">Idle: no agent</span>
+          <span class="is-working">{t("hours.working")}</span>
+          <span class="is-idle">{t("hours.idle")}</span>
           <Show when={props.source === "all"}>
-            <em>Measured for Claude Code, Codex and OpenCode</em>
+            <em>{t("hours.measured")}</em>
           </Show>
         </div>
       </Show>
@@ -67,7 +70,7 @@ export default function AgentHours(props: { work: ToolWork[]; source: SourceId; 
 
 function DayRow(props: { day: AgentDay }) {
   const name = () =>
-    new Date(props.day.start * 1000).toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
+    new Date(props.day.start * 1000).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric" });
   const share = (secs: number) => `${(secs / (props.day.end - props.day.start)) * 100}%`;
   const band = (kind: "working" | "idle") => (
     <For each={props.day[kind]}>
@@ -75,7 +78,12 @@ function DayRow(props: { day: AgentDay }) {
         <span
           class={`agent-hours__span is-${kind}`}
           style={{ left: share(a - props.day.start), width: share(b - a) }}
-          data-tip={`${name()} ${clockTime(a)}–${clockTime(b)} · ${kind} ${hoursText(b - a)}`}
+          data-tip={t(`hours.tip.${kind}`, {
+            day: name(),
+            from: clockTime(a),
+            to: clockTime(b),
+            time: hoursText(b - a),
+          })}
         />
       )}
     </For>

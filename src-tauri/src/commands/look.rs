@@ -39,3 +39,12 @@ pub(crate) async fn sample_backdrop(app: AppHandle) -> crate::backdrop::Backdrop
         .await
         .unwrap_or(crate::backdrop::Backdrop::Unknown)
 }
+
+/// The page's language, sent at launch and on every change: the tray menus and
+/// alerts follow it. Sync, so the menus change on the main thread.
+#[tauri::command]
+pub(crate) fn set_language(app: AppHandle, language: String) {
+    if crate::text::choose(&language) {
+        crate::tray::relabel(&app);
+    }
+}

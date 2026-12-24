@@ -1,4 +1,5 @@
 import { Show } from "solid-js";
+import { t } from "../lib/i18n";
 import type { ProviderUsage, SourceId } from "../lib/types";
 import DashboardLink from "./DashboardLink";
 import { ModelMark } from "./icons";
@@ -20,10 +21,12 @@ export default function CardHead(props: {
         type="button"
         class="usage-card__head"
         data-first={props.first}
-        title={`Open the ${props.card.name} tab`}
+        title={t("panel.openTab", { tool: props.card.name })}
         onClick={() => props.onOpen(props.card.source)}
       >
-        <span class="usage-card__name">{props.card.name}</span>
+        <span class="usage-card__name" data-mark={t("useFirst.badge")}>
+          {props.card.name}
+        </span>
         <ToolWarning provider={props.provider} />
         <ModelMark source={props.card.source} />
       </button>
