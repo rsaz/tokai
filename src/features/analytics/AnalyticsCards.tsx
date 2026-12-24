@@ -10,6 +10,7 @@ import { type CardDragHost, startCardDrag } from "./cardDrag";
 import { LimitsList } from "./LimitsList";
 import LiveCard from "./LiveView";
 import { type LongRange, LongRangeNote } from "./longRange";
+import ResetLog from "./ResetLog";
 
 type ProviderSource = Exclude<SourceId, "all">;
 
@@ -118,6 +119,8 @@ export function cardFor(card: CardId, d: CardData): JSX.Element {
           </Show>
         </div>
       );
+    case "reset-log":
+      return <ResetLog providers={d.providers()} source={d.source()} now={d.now()} />;
     default:
       return <LiveCard card={card} providers={d.providers()} history={d.history()} now={d.now()} source={d.source()} />;
   }

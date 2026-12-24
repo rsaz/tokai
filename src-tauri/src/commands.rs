@@ -173,12 +173,23 @@ pub(crate) async fn fill_daily_totals(
     .map_err(|e| format!("older history read failed: {e}"))
 }
 
-/// Settings → Your data: forget Tokai's daily totals.
+/// Settings → Your data: forget Tokai's daily totals and what was left at each reset.
 #[tauri::command]
 pub(crate) async fn delete_daily_totals() -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(providers::history::daily::delete)
+    tauri::async_runtime::spawn_blocking(|| {
+        providers::history::daily::delete()?;
+        crate::reset_log::delete()
+    })
+    .await
+    .map_err(|e| format!("saved history not deleted: {e}"))?
+}
+
+/// What each limit had left when it reset, oldest first (`reset_log`).
+#[tauri::command]
+pub(crate) async fn get_reset_log() -> Result<Vec<crate::reset_log::Window>, String> {
+    tauri::async_runtime::spawn_blocking(crate::reset_log::windows)
         .await
-        .map_err(|e| format!("daily totals not deleted: {e}"))?
+        .map_err(|e| format!("limit resets read failed: {e}"))?
 }
 
 /// Sessions with activity in the last half hour, read from the tail of each
@@ -218,6 +229,7 @@ pub(crate) async fn get_usage_snapshot(app: AppHandle) -> Result<UsageSnapshot, 
             let _ = app.emit("usage-partial", partial);
         });
         alerts::process(&app, &snapshot);
+        crate::reset_log::record(&snapshot);
         snapshot
     })
     .await

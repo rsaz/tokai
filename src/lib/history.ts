@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { type RangeKey, rangeStart } from "./historyRanges.ts";
-import type { DayTotals, HistorySource, HourBucket, SourceId, UsageHistory } from "./types";
+import type { DayTotals, HistorySource, HourBucket, ResetWindow, SourceId, UsageHistory } from "./types";
 
 type ProviderSource = Exclude<SourceId, "all">;
 
@@ -44,6 +44,12 @@ export async function getUsageHistory(days = HISTORY_DAYS): Promise<UsageHistory
 export async function readDailyTotals(): Promise<DayTotals[]> {
   if (isTauri()) return invoke<DayTotals[]>("get_daily_totals");
   return (await import("../mocks/history")).sampleDays();
+}
+
+/** What each limit had left at its past resets, oldest first (issue 168). */
+export async function readResetLog(): Promise<ResetWindow[]> {
+  if (isTauri()) return invoke<ResetWindow[]>("get_reset_log");
+  return (await import("../mocks/resetLog")).sampleResetLog();
 }
 
 /** Reads each tool's older records into the daily totals, once; returns the tools that failed. */
