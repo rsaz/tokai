@@ -1,5 +1,6 @@
 import { Show } from "solid-js";
-import { t } from "../lib/i18n";
+import { spanText } from "../lib/burn";
+import { labelText, t } from "../lib/i18n";
 import { backAtClock, backWhen } from "../lib/resetClock";
 import { trayRing } from "../lib/trayRings";
 import type { ProviderUsage } from "../lib/types";
@@ -18,12 +19,17 @@ export default function ToolWarning(props: { provider: ProviderUsage | undefined
     const provider = props.provider;
     if (!provider) return null;
     const now = Date.now() / 1000;
-    const ring = trayRing(provider, now);
-    if (!ring?.alert) return null;
-    const backAt = blockedNow(provider, now)?.backAt ?? null;
+    if (!trayRing(provider, now)?.alert) return null;
+    const blocked = blockedNow(provider, now);
+    const limit = labelText(blocked?.label ?? "");
+    const backAt = blocked?.backAt ?? null;
     const when = backWhen(backAt, now);
     // "Weekly limit reached, back in 2h 52m (at 18:25)": the countdown and the clock, "back" once.
-    return { back: backAtClock(backAt, now), title: when ? `${ring.summary} (${when})` : ring.summary };
+    const title =
+      when && backAt
+        ? t("limit.reachedOfBack", { limit, time: spanText(backAt - now), when })
+        : t("limit.reachedOf", { limit });
+    return { back: backAtClock(backAt, now), title };
   };
   return (
     <Show when={flag()}>

@@ -14,6 +14,8 @@ export type ReportedTool = {
   source: keyof NonNullable<UsageSnapshot["checks"]>;
   name: string;
   note?: string | null;
+  /** The note as the tool gave it, when `note` is translated: the issue stays in English. */
+  reason?: string;
 };
 
 export default function ReportLink(props: { snapshot: UsageSnapshot; tool: ReportedTool; status: string }) {
@@ -23,7 +25,7 @@ export default function ReportLink(props: { snapshot: UsageSnapshot; tool: Repor
       reportUrl({
         tool: props.tool.name,
         status: props.status,
-        note: props.tool.note ?? undefined,
+        note: props.tool.reason ?? props.tool.note ?? undefined,
         checks: props.snapshot.checks?.[props.tool.source],
         version: __APP_VERSION__,
         os: osName(navigator.userAgent),

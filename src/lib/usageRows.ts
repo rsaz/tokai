@@ -1,4 +1,4 @@
-import { t } from "./i18n.ts";
+import { detailText, t, whyText } from "./i18n.ts";
 import { expiryTitle } from "./resetClock.ts";
 import type { ProviderUsage, UsageSnapshot } from "./types";
 
@@ -14,9 +14,11 @@ export function valueRows(
   provider: ProviderUsage | undefined,
   nowSecs = Date.now() / 1000,
 ): { label: string; detail: string; title?: string }[] {
-  return bottomRows(provider?.info ?? []).map((row) =>
-    row.label === RESETS_LABEL ? { ...row, title: expiryTitle(provider?.resets, nowSecs) } : row,
-  );
+  return bottomRows(provider?.info ?? []).map((row) => {
+    // The Team row's value is the team's own name.
+    const shown = row.label === "Team" ? row : { ...row, detail: detailText(row.detail) };
+    return row.label === RESETS_LABEL ? { ...shown, title: expiryTitle(provider?.resets, nowSecs) } : shown;
+  });
 }
 
 /** What the API row says for providers whose API spend Tokai cannot read yet. */
@@ -50,7 +52,7 @@ export function unavailableNote(
   reason: string | undefined,
   offline = false,
 ): string {
-  const why = reason?.trim() ?? "";
+  const why = whyText(reason?.trim() ?? "");
   if (status === "not_set_up") return t("note.notConnected", { tool: name, reason: why }).trim();
   if (status === "error" && offline) return t("note.readsAgain", { reason: why || t("note.offline", { tool: name }) });
   if (status === "error") return t("note.error", { tool: name, reason: why }).trim();
@@ -148,5 +150,5 @@ export function resetCaption(resetsIn: string | null | undefined): string | null
 export function noFiguresNote(snapshot: UsageSnapshot, source: string, name: string, signIn: string): string {
   if (snapshot.pending?.includes(source)) return t("note.checking", { tool: name });
   // Nothing collected: still loading, or the whole refresh failed.
-  return snapshot.providers.length === 0 ? snapshot.account.planModeNote : signIn;
+  return snapshot.providers.length === 0 ? whyText(snapshot.account.planModeNote) : signIn;
 }

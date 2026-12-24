@@ -30,18 +30,47 @@ export function tAround(key: TextKey, value: string): [before: string, after: st
   return [before, after];
 }
 
-const LABELS = new Map<string, TextKey>(
-  (Object.keys(en) as TextKey[]).filter((key) => key.startsWith("label.")).map((key) => [en[key], key]),
-);
+/** What a `{value}` may be when a text is recognized: a count is only digits, so other text cannot pass for one. */
+const valuePattern = (name: string) => (name === "count" ? "(?<count>\\d+)" : `(?<${name}>.+)`);
+
+/** English texts as patterns, the longest first: "… spent this month" before "… this month". */
+function patterns(prefix: string): { key: TextKey; pattern: RegExp }[] {
+  return (Object.keys(en) as TextKey[])
+    .filter((key) => key.startsWith(prefix))
+    .sort((a, b) => en[b].length - en[a].length)
+    .map((key) => {
+      const literal = en[key].replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+      const source = literal.replace(/\{(\w+)\}/g, (_, name: string) => valuePattern(name));
+      return { key, pattern: new RegExp(`^${source}$`) };
+    });
+}
 
 /**
- * A limit, value row or account type for the screen. Tokai's own code knows them by their English
- * name (Rust sends it, rows and saved files are matched by it), so only what is drawn goes
- * through here. A name that is not in the file (a model's) stays as it is.
+ * Rust writes limit names, row values and notes in English. Rows, saved figures and `tokai --json` keep
+ * them so and are matched by them; these three recognize the English and write it in the chosen
+ * language, only where it is drawn. What is not in the file (a model's name, "$12.40 / $50.00")
+ * stays as it is.
  */
-export function labelText(label: string): string {
-  const key = LABELS.get(label);
-  if (key) return t(key);
-  const model = /^(.+) weekly$/.exec(label)?.[1];
-  return model ? t("limit.weeklyOf", { model }) : label;
+function recognize(texts: ReturnType<typeof patterns>, english: string): string {
+  for (const { key, pattern } of texts) {
+    const match = pattern.exec(english);
+    if (match) return t(key, match.groups);
+  }
+  return english;
+}
+
+const LABELS = patterns("label.");
+const DETAILS = patterns("detail.");
+const WHYS = patterns("why.");
+
+/** A limit, value row or account type: "Weekly limit", "Fable weekly", "Team". */
+export const labelText = (label: string): string => recognize(LABELS, label);
+
+/** A row's value: "1 · expires in 24d 6h", "$41.20 this month". */
+export const detailText = (detail: string): string => recognize(DETAILS, detail);
+
+/** Why a tool has no figures: a setup step, an expired sign-in, no connection. Raw system errors stay as they are. */
+export function whyText(note: string): string {
+  const rest = /^Claude usage is not available\. (.+)$/.exec(note)?.[1];
+  return rest ? t("why.claudeUnavailable", { reason: whyText(rest) }) : recognize(WHYS, note);
 }

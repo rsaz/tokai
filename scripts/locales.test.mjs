@@ -26,7 +26,7 @@ test("every English text is used", () => {
   // `t(`panel.empty.${source}`)`: the part before the ${} names the group.
   const groups = [...all.matchAll(/`([\w.]+\.)\$\{[^`]*`/g)].map((m) => m[1]);
   const unused = Object.keys(en).filter(
-    (key) => !key.startsWith("label.") && !all.includes(`"${key}"`) && !groups.some((g) => key.startsWith(g)),
+    (key) => !/^(label|detail|why)\./.test(key) && !all.includes(`"${key}"`) && !groups.some((g) => key.startsWith(g)),
   );
   assert.deepEqual(unused, []);
 });
@@ -34,6 +34,18 @@ test("every English text is used", () => {
 test("two labels never share an English text, which finds their key", () => {
   const labels = Object.entries(en).flatMap(([key, text]) => (key.startsWith("label.") ? [text] : []));
   assert.equal(new Set(labels).size, labels.length);
+});
+
+test("a row value or note the panel recognizes is still what Rust writes", () => {
+  const rust = readdirSync(join(root, "src-tauri/src"), { recursive: true })
+    .filter((path) => path.endsWith(".rs"))
+    .map((path) => read(`src-tauri/src/${path}`))
+    .join("\n");
+  for (const [key, text] of Object.entries(en)) {
+    if (!/^(detail|why)\./.test(key)) continue;
+    const words = text.split(/\{\w+\}/).filter((part) => /[a-z]/i.test(part));
+    for (const part of words) assert.ok(rust.includes(part), `${key}: Rust no longer writes "${part}"`);
+  }
 });
 
 /** What stands between the parentheses that open at `from`. */

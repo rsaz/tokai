@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
-import { labelText, t } from "../lib/i18n";
+import { detailText, labelText, t, whyText } from "../lib/i18n";
 import { resetTitle } from "../lib/resetClock";
 import type { ProviderUsage, SourceId, UsageLimit, UsageSnapshot } from "../lib/types";
 import { ageText, apiSeparate, staleLabel, unavailableNote, valueRows } from "../lib/usageRows";
@@ -50,21 +50,21 @@ function compactDetail(detail: string): string {
 
 /** Reset time, or the row's own caption when it has one (money, counts). */
 function trailing(limit: UsageLimit): string {
-  if (limit.detail) return compactDetail(limit.detail);
+  if (limit.detail) return compactDetail(detailText(limit.detail));
   if (!limit.resetsIn || limit.resetsIn === "n/a" || limit.resetsIn === "unknown") return "";
   return limit.resetsIn;
 }
 
 /** On hover: the row's own caption in full, then when the limit resets. */
 function rowTitle(limit: UsageLimit): string | undefined {
-  return [limit.detail, resetTitle(limit)].filter(Boolean).join("\n") || undefined;
+  return [limit.detail && detailText(limit.detail), resetTitle(limit)].filter(Boolean).join("\n") || undefined;
 }
 
 /** "$200 included this month" -> "$200 incl.": the trailing column is narrow. */
 function shortApiDetail(detail: string): string {
   if (detail === apiSeparate()) return t("api.separateShort");
   const amount = /^(.+) included this month$/.exec(detail)?.[1];
-  return amount ? t("api.includedShort", { amount }) : detail;
+  return amount ? t("api.includedShort", { amount }) : detailText(detail);
 }
 
 /** Percent text stays quiet until a limit is half used. */
@@ -189,7 +189,7 @@ export default function UsageCards(props: {
   };
 
   return (
-    <Show when={!loading()} fallback={<p class="panel__empty">{props.snapshot.account.planModeNote}</p>}>
+    <Show when={!loading()} fallback={<p class="panel__empty">{whyText(props.snapshot.account.planModeNote)}</p>}>
       <Show when={visible().length} fallback={<Welcome cards={cards()} onOpen={props.onOpen} />}>
         <Show when={statusLine()}>
           <p class="usage-cards__status" role="status">
@@ -307,7 +307,7 @@ function CheckingBody(props: { name: string }) {
 /** The API row: a bar that fills once spend can be read. */
 function ApiLine(props: { api: NonNullable<Card["api"]> }) {
   return (
-    <div class="usage-line" title={props.api.detail}>
+    <div class="usage-line" title={detailText(props.api.detail)}>
       <span class="usage-line__label">API</span>
       <ProgressBar usedPercent={props.api.used ?? 0} tone={props.api.used == null ? "muted" : "semantic"} />
       <span class="usage-line__pct">{props.api.used == null ? "–" : `${props.api.used}%`}</span>
@@ -328,7 +328,7 @@ function Welcome(props: { cards: Card[]; onOpen: (source: ProviderSource) => voi
             <ModelMark source={card.source} />
             <span class="usage-welcome__copy">
               <span class="usage-welcome__name">{card.name}</span>
-              <span class="usage-welcome__step">{card.reason}</span>
+              <span class="usage-welcome__step">{whyText(card.reason)}</span>
             </span>
           </button>
         )}

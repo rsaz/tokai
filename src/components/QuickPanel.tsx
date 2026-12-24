@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import { labelText, t } from "../lib/i18n";
+import { detailText, labelText, t, whyText } from "../lib/i18n";
 import { createPanelFit } from "../lib/panelFit";
 import { panelTabSignal } from "../lib/panelTab";
 import { resetTitle } from "../lib/resetClock";
@@ -269,7 +269,7 @@ export default function QuickPanel(props: QuickPanelProps) {
           const claude = providerFor("claude");
           return claude?.status && claude.status !== "connected"
             ? unavailableNote("Claude", claude.status, claude.note, claude.offline)
-            : props.snapshot.account.planModeNote;
+            : whyText(props.snapshot.account.planModeNote);
         })(),
       };
     }
@@ -291,7 +291,7 @@ export default function QuickPanel(props: QuickPanelProps) {
           ? noFiguresNote(props.snapshot, selected, name, t(`panel.signIn.${selected}`))
           : provider.status && provider.status !== "connected"
             ? unavailableNote(name, provider.status, reason, provider.offline)
-            : reason || t(`panel.empty.${selected}`),
+            : whyText(reason ?? "") || t(`panel.empty.${selected}`),
       };
     }
     return {
@@ -312,7 +312,7 @@ export default function QuickPanel(props: QuickPanelProps) {
 
   const primary = () => shown().used;
   const primaryLeft = () => Math.max(0, 100 - Math.min(100, primary()));
-  const primarySub = () => shown().detail ?? t("panel.remaining", { percent: primaryLeft() });
+  const primarySub = () => detailText(shown().detail ?? "") || t("panel.remaining", { percent: primaryLeft() });
   const radius = 29;
   const circumference = 2 * Math.PI * radius;
   const offset = () => circumference * (1 - Math.min(100, primary()) / 100);
