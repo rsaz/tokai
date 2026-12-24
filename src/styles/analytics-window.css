@@ -152,3 +152,23 @@ html.tokai-analytics-rounded:not(.tokai-analytics-maximized) .analytics__grip {
   outline: 2px solid var(--tokai-accent);
   outline-offset: -2px;
 }
+
+/* Narrow windows: the tabs center between the name and the window buttons, not on
+   the window, and sit closer together, so the longest language never covers the name. */
+@media (max-width: 860px) {
+  .analytics__topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .analytics__lead {
+    gap: 7px;
+  }
+
+  .analytics__nav-btn {
+    padding-inline: 9px;
+  }
+
+  .analytics__caption-btn {
+    width: 38px;
+  }
+}
