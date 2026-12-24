@@ -19,7 +19,7 @@ export async function enterPanelMode(): Promise<void> {
   await call("show_panel");
 }
 
-/** Analytics window: larger size, centered on the main monitor. */
+/** Analytics window: as it was left (size, place, maximized), the first time 1120×760 and centered. */
 export async function enterAnalyticsMode(): Promise<void> {
   await call("enter_analytics_mode");
 }
@@ -31,6 +31,7 @@ async function teardownAnalyticsWindow(): Promise<void> {
   document.documentElement.classList.remove("tokai-analytics-mode", MAXIMIZED);
   document.documentElement.style.zoom = "";
   if (!isTauri()) return;
+  await call("leave_analytics"); // keeps its size and state for next time, before they are undone
   try {
     const win = getCurrentWebviewWindow();
     if (await win.isFullscreen()) await win.setFullscreen(false);

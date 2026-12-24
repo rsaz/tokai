@@ -141,6 +141,9 @@ fn watch_main_window(app: &tauri::App) {
     let placed = std::sync::atomic::AtomicBool::new(false);
     window.on_window_event(move |event| {
         use tauri::WindowEvent;
+        if matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_)) {
+            window::window_changed(&app_for_focus);
+        }
         match event {
             WindowEvent::Focused(focused) => {
                 window::on_focus_changed(&app_for_focus, *focused);
@@ -231,6 +234,7 @@ pub fn run() {
             commands::place_tray_tip,
             commands::enter_panel_mode,
             commands::enter_analytics_mode,
+            commands::leave_analytics,
             commands::cancel_panel_snap,
             commands::reposition_panel,
             commands::fit_panel_height,
