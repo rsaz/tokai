@@ -21,7 +21,9 @@ pub(crate) use remember::{leave_analytics, window_changed};
 use rules::{focus_action, panel_mode_height, show_route, FocusAction, ShowRoute};
 use session::{panel_shown, waiting_for_visit};
 pub(crate) use session::{panel_visited, show_panel_at_launch};
-pub(crate) use shape::{set_panel_shape, set_window_opacity};
+pub(crate) use shape::{
+    round_analytics, set_analytics_corners, set_panel_shape, set_window_opacity,
+};
 
 const MARGIN_LOGICAL: f64 = 16.0;
 const PANEL_WIDTH: f64 = 384.0;
@@ -193,7 +195,9 @@ pub(crate) fn enter_panel_mode(app: &AppHandle) -> tauri::Result<()> {
         return Ok(());
     };
 
-    ANALYTICS.store(false, Ordering::SeqCst);
+    if ANALYTICS.swap(false, Ordering::SeqCst) {
+        shape::clear_shape(&window); // the panel cuts its own
+    }
     window.set_resizable(false)?;
     let _ = window.set_min_size(None::<LogicalSize<f64>>);
     let _ = window.set_max_size(None::<LogicalSize<f64>>);

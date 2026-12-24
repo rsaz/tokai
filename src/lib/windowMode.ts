@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { roundAnalyticsCorners } from "./analyticsCorners";
 import { createVisitTracker } from "./panelVisit";
 import type { TrayTip } from "./trayRings";
 
@@ -69,6 +70,7 @@ export function watchAnalyticsWindowState(onChange: (maximized: boolean) => void
     try {
       const [maximized, fullscreen] = await Promise.all([win.isMaximized(), win.isFullscreen()]);
       document.documentElement.classList.toggle(MAXIMIZED, maximized || fullscreen);
+      void roundAnalyticsCorners({ filled: maximized || fullscreen });
       onChange(maximized);
     } catch {
       // ignore

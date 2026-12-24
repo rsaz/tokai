@@ -144,6 +144,9 @@ fn watch_main_window(app: &tauri::App) {
         if matches!(event, WindowEvent::Moved(_) | WindowEvent::Resized(_)) {
             window::window_changed(&app_for_focus);
         }
+        if let WindowEvent::Resized(size) = event {
+            window::round_analytics(&window_for_event, *size);
+        }
         match event {
             WindowEvent::Focused(focused) => {
                 window::on_focus_changed(&app_for_focus, *focused);
@@ -239,7 +242,8 @@ pub fn run() {
             commands::reposition_panel,
             commands::fit_panel_height,
             commands::set_panel_pinned,
-            commands::set_panel_shape,
+            commands::look::set_panel_shape,
+            commands::look::set_analytics_corners,
             commands::panel_visited,
             commands::get_usage_snapshot,
             commands::get_usage_history,
@@ -249,8 +253,8 @@ pub fn run() {
             commands::get_active_sessions,
             commands::get_checkup,
             commands::apply_repairs,
-            commands::set_window_opacity,
-            commands::sample_backdrop,
+            commands::look::set_window_opacity,
+            commands::look::sample_backdrop,
             commands::get_tray_settings,
             commands::set_tray_icon,
             commands::set_start_at_login,

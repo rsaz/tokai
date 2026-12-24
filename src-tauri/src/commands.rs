@@ -3,6 +3,8 @@
     reason = "Tauri commands receive owned arguments (AppHandle, String) from the IPC layer"
 )]
 
+pub(crate) mod look;
+
 use tauri::{AppHandle, Emitter};
 
 use crate::alerts::{self, AlertSettings};
@@ -128,35 +130,6 @@ pub(crate) fn fit_panel_height(app: AppHandle, height: f64) -> Result<f64, Strin
 #[tauri::command]
 pub(crate) fn panel_visited() {
     window::panel_visited();
-}
-
-/// Cut the panel window to the panel's rounded rectangle (Linux; see `window::set_panel_shape`).
-/// False when the window manager ignores the shape: the panel then draws itself square.
-#[tauri::command]
-pub(crate) fn set_panel_shape(
-    app: AppHandle,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-    radius: f64,
-) -> Result<bool, String> {
-    window::set_panel_shape(&app, x, y, width, height, radius).map_err(|e| e.to_string())
-}
-
-/// Translucency on Linux: blend the whole window (see `window::set_window_opacity`).
-#[tauri::command]
-pub(crate) fn set_window_opacity(app: AppHandle, opacity: f64) -> Result<(), String> {
-    window::set_window_opacity(&app, opacity).map_err(|e| e.to_string())
-}
-
-/// Readable translucency: how bright the desktop around the window is (see `backdrop`).
-/// X11 round trips and window getters wait, so this runs on a blocking worker.
-#[tauri::command]
-pub(crate) async fn sample_backdrop(app: AppHandle) -> crate::backdrop::Backdrop {
-    tauri::async_runtime::spawn_blocking(move || crate::backdrop::sample(&app))
-        .await
-        .unwrap_or(crate::backdrop::Backdrop::Unknown)
 }
 
 #[tauri::command]
