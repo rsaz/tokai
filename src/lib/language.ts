@@ -27,6 +27,10 @@ export const language = (): Language => chosen() ?? "en";
 /** How dates are written: the chosen language's way, or the system's while Tokai is in English. */
 export const dateLocale = (): string | undefined => (language() === "en" ? undefined : language());
 
+/** A number with `digits` decimals, written the chosen language's way ("12.9", "12,9"). */
+export const decimal = (n: number, digits: number): string =>
+  n.toFixed(digits).replace(".", (1.1).toLocaleString(language())[1]);
+
 /** The page says which language it is in, for screen readers and hyphenation. */
 const markPage = () => {
   if (typeof document !== "undefined") document.documentElement.lang = language();

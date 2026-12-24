@@ -19,10 +19,15 @@ const TEXTS: Record<Language, Partial<Record<TextKey, string>>> = { en, "pt-BR":
 
 const text = (key: TextKey): string => TEXTS[language()][key] ?? en[key];
 
+type Values = Record<string, string | number>;
+const fill = (text: string, values: Values) =>
+  text.replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole));
+
 /** The text for `key` with its `{values}` filled in. */
-export function t(key: TextKey, values: Record<string, string | number> = {}): string {
-  return text(key).replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole));
-}
+export const t = (key: TextKey, values: Values = {}): string => fill(text(key), values);
+
+/** The same in English, whatever language is chosen: for agent prompts and the GitHub issue, which stay in English. */
+export const english = (key: TextKey, values: Values = {}): string => fill(en[key], values);
 
 /** The text before and after one `{value}`, for a value drawn in its own element ("Use **Codex** now"). */
 export function tAround(key: TextKey, value: string): [before: string, after: string] {
@@ -47,21 +52,25 @@ function patterns(prefix: string): { key: TextKey; pattern: RegExp }[] {
 
 /**
  * Rust writes limit names, row values and notes in English. Rows, saved figures and `tokai --json` keep
- * them so and are matched by them; these three recognize the English and write it in the chosen
+ * them so and are matched by them; these functions recognize the English and write it in the chosen
  * language, only where it is drawn. What is not in the file (a model's name, "$12.40 / $50.00")
- * stays as it is.
+ * stays as it is. `value` turns the values found inside.
  */
-function recognize(texts: ReturnType<typeof patterns>, english: string): string {
+function recognize(texts: ReturnType<typeof patterns>, written: string, value = (found: string) => found): string {
   for (const { key, pattern } of texts) {
-    const match = pattern.exec(english);
-    if (match) return t(key, match.groups);
+    const match = pattern.exec(written);
+    if (match) return t(key, Object.fromEntries(Object.entries(match.groups ?? {}).map(([k, v]) => [k, value(v)])));
   }
-  return english;
+  return written;
 }
 
 const LABELS = patterns("label.");
 const DETAILS = patterns("detail.");
 const WHYS = patterns("why.");
+const CHECKS = patterns("check.");
+const READS = patterns("read.");
+const PLACES = patterns("place.");
+const CADENCES = patterns("cadence.");
 
 /** A limit, value row or account type: "Weekly limit", "Fable weekly", "Team". */
 export const labelText = (label: string): string => recognize(LABELS, label);
@@ -74,3 +83,28 @@ export function whyText(note: string): string {
   const rest = /^Claude usage is not available\. (.+)$/.exec(note)?.[1];
   return rest ? t("why.claudeUnavailable", { reason: whyText(rest) }) : recognize(WHYS, note);
 }
+
+/** Checkup's words: a setting's name, value and target, what was found, a repair. "at most 200 lines" holds "200 lines". */
+export const checkText = (written: string): string => recognize(CHECKS, written, checkText);
+
+/** What a history read says: "12 sessions read". OpenCode joins two of them with a comma; a missing tool gives its setup step. */
+export function readText(note: string): string {
+  const whole = recognize(READS, note);
+  if (whole !== note) return whole;
+  const step = whyText(note);
+  return step === note
+    ? note
+        .split(", ")
+        .map((part) => recognize(READS, part))
+        .join(", ")
+    : step;
+}
+
+/** Where a sign-in was looked for: "OpenCode desktop app". */
+export const placeText = (place: string): string => recognize(PLACES, place);
+
+/** How often a limit resets: "weekly", "5-hour". */
+export const cadenceText = (cadence: string): string => recognize(CADENCES, cadence);
+
+/** "a, b and c", written "a and b and c": the names after the first are joined one by one. */
+export const andList = (names: string[]): string => names.reduce((list, last) => t("list.and", { list, last }));

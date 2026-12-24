@@ -1,7 +1,8 @@
 import { createEffect, For, Show } from "solid-js";
 import { PinIcon } from "../../components/icons";
 import { SOURCE_ORDER } from "../../lib/history";
-import { CARD_VIEWS, clickPin, pinnedFirst, type StartView, startView } from "../../lib/layout";
+import { t } from "../../lib/i18n";
+import { CARD_VIEWS, clickPin, pinnedFirst, type StartView, startView, viewName } from "../../lib/layout";
 import { presentSources } from "../../lib/presentSources";
 import { TOOL_NAMES } from "../../lib/sessions";
 import type { AnalyticsSection, AnalyticsTab, HourBucket, SourceId, UsageSnapshot } from "../../lib/types";
@@ -60,15 +61,15 @@ export default function AnalyticsSidebar(props: {
         ref={aside}
         id="analytics-sidebar"
         class={`analytics__sidebar${props.open ? " is-open" : ""}`}
-        aria-label="Sources and views"
+        aria-label={t("side.label")}
       >
         <div>
-          <div class="side__group-label">Sources</div>
+          <div class="side__group-label">{t("nav.sources")}</div>
           <For each={["all", ...present()] as SourceId[]}>
             {(id) => (
               <button class={mark(props.source === id)} type="button" onClick={() => pick(() => props.onSource(id))}>
                 <span class={`side__dot ${id}`} />
-                {id === "all" ? "All Sources" : TOOL_NAMES[id as ProviderSource]}
+                {id === "all" ? t("side.all") : TOOL_NAMES[id as ProviderSource]}
               </button>
             )}
           </For>
@@ -77,7 +78,7 @@ export default function AnalyticsSidebar(props: {
               <button
                 class={`side__btn is-absent${i() === 0 ? " is-first-absent" : ""}`}
                 type="button"
-                title={`${TOOL_NAMES[id]} is not set up. Open Sources for its setup step.`}
+                title={t("side.absent", { tool: TOOL_NAMES[id] })}
                 onClick={() => pick(() => undefined, "sources")}
               >
                 <span class="side__dot" />
@@ -88,9 +89,9 @@ export default function AnalyticsSidebar(props: {
         </div>
 
         <div>
-          <div class="side__group-label">Views</div>
+          <div class="side__group-label">{t("side.views")}</div>
           <For each={views()}>
-            {({ id, label }) => {
+            {({ id }) => {
               const view: StartView = `analytics:${id}`;
               return (
                 <div class={`side__row${pinned() === view ? " is-pinned" : ""}`} data-view={id}>
@@ -99,14 +100,14 @@ export default function AnalyticsSidebar(props: {
                     type="button"
                     onClick={() => pick(() => props.onSection(id))}
                   >
-                    {label}
+                    {viewName(id)}
                   </button>
                   <button
                     class="side__pin"
                     type="button"
                     aria-pressed={pinned() === view}
-                    aria-label={pinned() === view ? `Unpin ${label}` : `Pin ${label}`}
-                    title={pinned() === view ? "Tokai opens on this view. Click to unpin." : "Open Tokai on this view"}
+                    aria-label={t(pinned() === view ? "side.unpin" : "side.pin", { view: viewName(id) })}
+                    title={t(pinned() === view ? "side.unpinHint" : "side.pinHint")}
                     onClick={() => clickPin(view)}
                   >
                     <PinIcon />

@@ -11,6 +11,8 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 const files = readdirSync(join(root, "src/locales"));
 const texts = Object.fromEntries(files.map((name) => [name, JSON.parse(read(`src/locales/${name}`))]));
 const en = texts["en.json"];
+/** Texts Rust writes in English and the page recognizes (`recognize` in src/lib/i18n.ts). */
+const RUST_WORDS = /^(detail|why|check|read|place)\./;
 const valuesOf = (text) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
 const code = readdirSync(join(root, "src"), { recursive: true })
   .filter((path) => /\.tsx?$/.test(path) && !path.endsWith(".check.ts"))
@@ -26,7 +28,11 @@ test("every English text is used", () => {
   // `t(`panel.empty.${source}`)`: the part before the ${} names the group.
   const groups = [...all.matchAll(/`([\w.]+\.)\$\{[^`]*`/g)].map((m) => m[1]);
   const unused = Object.keys(en).filter(
-    (key) => !/^(label|detail|why)\./.test(key) && !all.includes(`"${key}"`) && !groups.some((g) => key.startsWith(g)),
+    (key) =>
+      !RUST_WORDS.test(key) &&
+      !/^(label|cadence)\./.test(key) &&
+      !all.includes(`"${key}"`) &&
+      !groups.some((g) => key.startsWith(g)),
   );
   assert.deepEqual(unused, []);
 });
@@ -40,9 +46,10 @@ test("a row value or note the panel recognizes is still what Rust writes", () =>
   const rust = readdirSync(join(root, "src-tauri/src"), { recursive: true })
     .filter((path) => path.endsWith(".rs"))
     .map((path) => read(`src-tauri/src/${path}`))
-    .join("\n");
+    .join("\n")
+    .replaceAll('\\"', '"');
   for (const [key, text] of Object.entries(en)) {
-    if (!/^(detail|why)\./.test(key)) continue;
+    if (!RUST_WORDS.test(key)) continue;
     const words = text.split(/\{\w+\}/).filter((part) => /[a-z]/i.test(part));
     for (const part of words) assert.ok(rust.includes(part), `${key}: Rust no longer writes "${part}"`);
   }

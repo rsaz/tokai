@@ -9,14 +9,17 @@ export function bottomRows<T extends { label: string }>(rows: readonly T[]): T[]
   return [...rows.filter((row) => row.label !== RESETS_LABEL), ...rows.filter((row) => row.label === RESETS_LABEL)];
 }
 
+/** What a value row says. The Team row's value is the team's own name. */
+export const rowDetail = (row: { label: string; detail: string }): string =>
+  row.label === "Team" ? row.detail : detailText(row.detail);
+
 /** A tool's value rows in that order; hovering its limit resets says when the soonest expires (issue 155). */
 export function valueRows(
   provider: ProviderUsage | undefined,
   nowSecs = Date.now() / 1000,
 ): { label: string; detail: string; title?: string }[] {
   return bottomRows(provider?.info ?? []).map((row) => {
-    // The Team row's value is the team's own name.
-    const shown = row.label === "Team" ? row : { ...row, detail: detailText(row.detail) };
+    const shown = { ...row, detail: rowDetail(row) };
     return row.label === RESETS_LABEL ? { ...shown, title: expiryTitle(provider?.resets, nowSecs) } : shown;
   });
 }

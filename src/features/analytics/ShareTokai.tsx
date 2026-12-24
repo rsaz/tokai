@@ -1,6 +1,7 @@
 import { createSignal, For, Show } from "solid-js";
 import { ShareIcon } from "../../components/icons";
 import { createCopy } from "../../lib/fixPrompts";
+import { t } from "../../lib/i18n";
 import { shareItems } from "../../lib/share";
 
 /**
@@ -21,7 +22,7 @@ export default function ShareTokai() {
         onClick={() => setOpen(!open())}
       >
         <ShareIcon />
-        Share Tokai
+        {t("share.title")}
       </button>
       <Show when={open()}>
         <div id="side-share-items" class="side__share-items">
@@ -33,7 +34,7 @@ export default function ShareTokai() {
                 title={item.hint}
                 onClick={() => void copy(item.key, item.text)}
               >
-                {copied(item.key) ? "Copied" : item.label}
+                {copied(item.key) ? t("share.copied") : item.label}
               </button>
             )}
           </For>

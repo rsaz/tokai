@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 import { applyRepairs } from "../../lib/checkup";
+import { checkText, t } from "../../lib/i18n";
 import { TOOL_NAMES } from "../../lib/sessions";
 import type { ConfigRepair, RepairResult } from "../../lib/types";
 
@@ -35,17 +36,15 @@ export default function AutoFix(props: { repairs: ConfigRepair[]; onClose: () =>
   }
 
   return (
-    <section class="card checkup__card checkup__autofix" aria-label="Auto Fix">
+    <section class="card checkup__card checkup__autofix" aria-label={t("checkup.autoFix")}>
       <div class="limits__head">
-        <span class="limits__name">Auto Fix</span>
+        <span class="limits__name">{t("checkup.autoFix")}</span>
       </div>
       <Show
         when={result()}
         fallback={
           <>
-            <p class="checkup__detail">
-              Untick anything you want to keep as it is. Each changed file is backed up beside the original first.
-            </p>
+            <p class="checkup__detail">{t("fix.help")}</p>
             <For each={props.repairs}>
               {(r) => (
                 <label class="checkup__pick">
@@ -56,19 +55,19 @@ export default function AutoFix(props: { repairs: ConfigRepair[]; onClose: () =>
                   />
                   <span>
                     <span class="checkup__name">
-                      {TOOL_NAMES[r.tool]}: {r.label}
+                      {TOOL_NAMES[r.tool]}: {checkText(r.label)}
                     </span>
-                    <span class="checkup__detail">{r.detail}</span>
+                    <span class="checkup__detail">{checkText(r.detail)}</span>
                   </span>
                 </label>
               )}
             </For>
             <Show when={error()}>
-              <p class="limits__note">{error()}</p>
+              <p class="limits__note">{checkText(error()!)}</p>
             </Show>
             <div class="checkup__actions">
               <button class="analytics__back" type="button" onClick={() => props.onClose()}>
-                Cancel
+                {t("fix.cancel")}
               </button>
               <button
                 class="analytics__back checkup__fix"
@@ -76,7 +75,7 @@ export default function AutoFix(props: { repairs: ConfigRepair[]; onClose: () =>
                 disabled={busy() || !picked().size}
                 onClick={() => void apply()}
               >
-                {busy() ? "Applying…" : "Back up and apply"}
+                {t(busy() ? "fix.applying" : "fix.apply")}
               </button>
             </div>
           </>
@@ -84,17 +83,14 @@ export default function AutoFix(props: { repairs: ConfigRepair[]; onClose: () =>
       >
         {(done) => (
           <>
-            <Show
-              when={done().updated.length}
-              fallback={<p class="checkup__detail">Already current. No file changed.</p>}
-            >
-              <For each={done().backups}>{(b) => <p class="checkup__detail">Backup: {b}</p>}</For>
-              <For each={done().updated}>{(u) => <p class="checkup__detail">Updated: {u}</p>}</For>
-              <p class="checkup__detail">Restart Claude Code and Codex sessions so they load the changes.</p>
+            <Show when={done().updated.length} fallback={<p class="checkup__detail">{t("fix.current")}</p>}>
+              <For each={done().backups}>{(b) => <p class="checkup__detail">{t("fix.backup", { file: b })}</p>}</For>
+              <For each={done().updated}>{(u) => <p class="checkup__detail">{t("fix.updated", { file: u })}</p>}</For>
+              <p class="checkup__detail">{t("fix.restart")}</p>
             </Show>
             <div class="checkup__actions">
               <button class="analytics__back" type="button" onClick={() => props.onClose()}>
-                Done
+                {t("fix.done")}
               </button>
             </div>
           </>

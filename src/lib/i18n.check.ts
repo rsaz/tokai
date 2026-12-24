@@ -1,7 +1,7 @@
 /**
  * Self-check for the texts and languages. Run: `node --import tsx src/lib/i18n.check.ts`.
  */
-import { detailText, labelText, t, whyText } from "./i18n.ts";
+import { checkText, detailText, english, labelText, placeText, readText, t, whyText } from "./i18n.ts";
 import { setLanguage } from "./language.ts";
 
 const failures: string[] = [];
@@ -35,6 +35,11 @@ const names = [
 ];
 for (const name of names) same(labelText(name), name);
 
+for (const text of ["CLAUDE_CODE_SUBAGENT_MODEL is sonnet: ok.", "246 lines", "unset (model max)"]) {
+  same(checkText(text), text);
+}
+for (const note of ["12 conversations read", "3 pi sessions read"]) same(readText(note), note);
+
 setLanguage("pt-BR");
 same(detailText("1 · expires in 24d 6h"), "1 · expira em 24d 6h");
 same(detailText("$3.10 spent this month"), "$3.10 gastos neste mês");
@@ -56,6 +61,14 @@ same(
 same(whyText("parse auth.json: expected value"), "parse auth.json: expected value");
 
 setLanguage("es");
+same(checkText("246 lines"), "246 líneas");
+same(checkText("unset (model max)"), "sin definir (máximo del modelo)");
+same(checkText("CLAUDE_CODE_SUBAGENT_MODEL is sonnet: ok."), "CLAUDE_CODE_SUBAGENT_MODEL es sonnet: ok.");
+same(readText("12 conversations read, 3 pi sessions read"), "12 conversaciones leídas, 3 sesiones de pi leídas");
+same(readText("a note nobody translated, 12"), "a note nobody translated, 12");
+same(placeText("Antigravity app or IDE"), "App o IDE de Antigravity");
+// What goes to an agent or to GitHub stays English in every language.
+same(english("check.lines", { count: 246 }), "246 lines");
 same(detailText("2 · expires in 9d 3h"), "2 · vence en 9d 3h");
 same(t("useFirst.next", { tool: "Codex" }), "Siguiente: Codex");
 

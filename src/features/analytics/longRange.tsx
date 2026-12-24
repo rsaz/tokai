@@ -4,6 +4,8 @@ import { type Accessor, createEffect, createMemo, createSignal, For, on, onClean
 import { dayBuckets, deletions, type FillStep, fillText, recordStarts } from "../../lib/dailyTotals";
 import { fillDailyTotals, inRange, readDailyTotals } from "../../lib/history";
 import { type RangeKey, rangeOf, rangeStart } from "../../lib/historyRanges";
+import { readText, t } from "../../lib/i18n";
+import { dateLocale } from "../../lib/language";
 import { TOOL_NAMES } from "../../lib/sessions";
 import type { HourBucket, SourceId, UsageHistory } from "../../lib/types";
 import { isBrowserPreview } from "../../lib/usage";
@@ -49,10 +51,10 @@ export function createRangeData(
       // What is kept shows at once; older records fill in behind it.
       await show();
       const failed = await fillDailyTotals();
-      setProblems(failed.map((p) => `${TOOL_NAMES[p.source]}'s older records are incomplete: ${p.note}.`));
+      setProblems(failed.map((p) => t("long.incomplete", { tool: TOOL_NAMES[p.source], note: readText(p.note) })));
       await show();
     } catch (err) {
-      setProblems([`Older records could not be read: ${String(err)}.`]);
+      setProblems([t("long.failed", { error: String(err) })]);
     } finally {
       busy = false;
       setSteps([]);
@@ -92,7 +94,7 @@ export function LongRangeNote(props: {
 }) {
   const starts = createMemo(() => recordStarts(props.buckets, props.sources, rangeStart(props.range)));
   const date = (at: number) =>
-    new Date(at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+    new Date(at * 1000).toLocaleDateString(dateLocale(), { month: "short", day: "numeric", year: "numeric" });
   return (
     <div class="long-note">
       <Show when={props.long.reading()}>
@@ -105,11 +107,12 @@ export function LongRangeNote(props: {
       </Show>
       <For each={props.long.problems()}>{(problem) => <p>{problem}</p>}</For>
       <Show when={!props.long.reading() && starts().length}>
-        <p title="Nothing earlier is on this computer or in the tool's own records.">
-          First usage on record:{" "}
-          {starts()
-            .map((s) => `${TOOL_NAMES[s.source]} ${date(s.at)}`)
-            .join(" · ")}
+        <p title={t("long.startsHint")}>
+          {t("long.starts", {
+            tools: starts()
+              .map((s) => `${TOOL_NAMES[s.source]} ${date(s.at)}`)
+              .join(" · "),
+          })}
         </p>
       </Show>
     </div>

@@ -3,6 +3,7 @@
  * this computer (localStorage) and read again at every launch.
  */
 import { createSignal } from "solid-js";
+import { t } from "./i18n.ts";
 import type { AnalyticsSection, AnalyticsTab, SourceId } from "./types.ts";
 
 // ---- Start view -----------------------------------------------------------
@@ -162,12 +163,13 @@ export type Lane = "top" | "left" | "right" | "bottom";
 /** Each Analytics view, lane by lane, in the order its cards show. */
 export type Layout = Record<AnalyticsSection, Record<Lane, CardId[]>>;
 
-export const CARD_VIEWS: { id: AnalyticsSection; label: string }[] = [
-  { id: "usage", label: "Usage" },
-  { id: "live", label: "Live" },
-  { id: "models", label: "Models" },
-  { id: "limits", label: "Limits" },
+export const CARD_VIEWS: { id: AnalyticsSection }[] = [
+  { id: "usage" },
+  { id: "live" },
+  { id: "models" },
+  { id: "limits" },
 ];
+export const viewName = (view: AnalyticsSection): string => t(`view.${view}`);
 
 export const LANES: { id: Lane; label: string }[] = [
   { id: "top", label: "Top, full width" },
@@ -176,22 +178,7 @@ export const LANES: { id: Lane; label: string }[] = [
   { id: "bottom", label: "Bottom, full width" },
 ];
 
-export const CARD_TITLES: Record<CardId, string> = {
-  stats: "Totals",
-  tokens: "Tokens by day",
-  share: "Share of tokens",
-  "top-models": "Top models",
-  heatmap: "When you work",
-  "limits-now": "Limits now",
-  burn: "Burn rate",
-  "weekly-quota": "Quota",
-  "active-agents": "Active agents",
-  "agent-hours": "Agent hours",
-  "agent-peaks": "Agent peaks",
-  models: "Models table",
-  limits: "Limits by tool",
-  "reset-log": "Left at each reset",
-};
+export const cardTitle = (card: CardId): string => t(`card.${card}`);
 
 /** Cards that follow the range picker (Today, 7D, 30D). */
 export const RANGE_CARDS: ReadonlySet<CardId> = new Set([
@@ -215,7 +202,7 @@ export function defaultLayout(): Layout {
   };
 }
 
-const CARD_IDS = Object.keys(CARD_TITLES) as CardId[];
+const CARD_IDS = Object.values(defaultLayout()).flatMap((lanes) => Object.values(lanes).flat());
 const isCardId = (value: unknown): value is CardId => CARD_IDS.includes(value as CardId);
 
 export type Placement = { view: AnalyticsSection; lane: Lane; index: number };

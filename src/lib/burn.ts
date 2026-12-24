@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import type { HourBucket, ProviderUsage, SourceId, UsageLimit } from "./types";
 
 /**
@@ -7,7 +8,7 @@ import type { HourBucket, ProviderUsage, SourceId, UsageLimit } from "./types";
  * and the two give a "% per token" that turns recent tokens into recent %.
  * Everything here is shown as "estimated".
  *
- * Pure functions with no imports at runtime, so `node src/lib/burn.check.ts`
+ * Pure functions, so `node src/lib/burn.check.ts`
  * can check them without a test framework.
  */
 
@@ -291,5 +292,5 @@ export function spanText(secs: number): string {
 /** "At this pace (estimated): runs out in ~1d 4h, before the reset", for limits that would run out. */
 export function runOutText(p: Projection | null, now: number): string | null {
   if (!p || p.runsOutAt === null) return null;
-  return `At this pace (estimated): runs out in ~${spanText(p.runsOutAt - now)}, before the reset`;
+  return t("burn.runsOut", { time: spanText(p.runsOutAt - now) });
 }

@@ -2,6 +2,8 @@ import { createMemo, createSignal, For, Show } from "solid-js";
 import { ModelMark } from "../../components/icons";
 import { compact, type ModelRow, modelName } from "../../lib/history";
 import type { Column } from "../../lib/historyColumns";
+import { t } from "../../lib/i18n";
+import { language } from "../../lib/language";
 import { TOOL_NAMES } from "../../lib/sessions";
 import { modelSpeed } from "../../lib/tokenSpeed";
 import type { SourceId } from "../../lib/types";
@@ -40,10 +42,10 @@ export function ColumnChart(props: { cols: Column[]; sources: ProviderSource[] }
           </For>
         </div>
       </Show>
-      <Show when={!empty()} fallback={<p class="chart-empty">No tokens in this range.</p>}>
+      <Show when={!empty()} fallback={<p class="chart-empty">{t("chart.noTokens")}</p>}>
         <div class="col-chart__plot">
           <div class="col-chart__axis" aria-hidden="true">
-            <For each={ticks()}>{(t) => <span>{compact(t)}</span>}</For>
+            <For each={ticks()}>{(tick) => <span>{compact(tick)}</span>}</For>
           </div>
           <div class="col-chart__area">
             <div class="col-chart__grid" aria-hidden="true">
@@ -51,13 +53,13 @@ export function ColumnChart(props: { cols: Column[]; sources: ProviderSource[] }
               <span />
               <span />
             </div>
-            <div class="col-chart__cols" role="list" aria-label="Tokens per column">
+            <div class="col-chart__cols" role="list" aria-label={t("chart.columns")}>
               <For each={props.cols}>
                 {(col, i) => (
                   <div
                     class={`col-chart__col${active() === i() ? " is-active" : ""}`}
                     role="listitem"
-                    aria-label={`${col.title}: ${compact(col.total)} tokens`}
+                    aria-label={t("chart.columnTip", { title: col.title, tokens: compact(col.total) })}
                     onPointerEnter={() => setActive(i())}
                     onPointerLeave={() => setActive(null)}
                     onFocus={() => setActive(i())}
@@ -87,7 +89,7 @@ export function ColumnChart(props: { cols: Column[]; sources: ProviderSource[] }
                         <Show when={props.sources.length > 1}>
                           <div class="chart-tip__row chart-tip__total">
                             <strong>{compact(col.total)}</strong>
-                            <span>Total</span>
+                            <span>{t("chart.total")}</span>
                           </div>
                         </Show>
                       </div>
@@ -122,7 +124,11 @@ export function ShareBar(props: { parts: { source: ProviderSource; tokens: numbe
             <span
               class={`share__part series-${part.source}`}
               style={{ "flex-grow": part.tokens }}
-              title={`${NAMES[part.source]}: ${compact(part.tokens)} tokens (${pct(part.tokens)}%)`}
+              title={t("chart.shareTip", {
+                tool: NAMES[part.source],
+                tokens: compact(part.tokens),
+                percent: pct(part.tokens),
+              })}
             >
               <Show when={pct(part.tokens) >= 12}>{pct(part.tokens)}%</Show>
             </span>
@@ -144,7 +150,8 @@ export function ShareBar(props: { parts: { source: ProviderSource; tokens: numbe
   );
 }
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** "Mon" for 0 to "Sun" for 6. September 1, 2025 was a Monday. */
+const weekday = (d: number) => new Date(2025, 8, 1 + d).toLocaleDateString(language(), { weekday: "short" });
 
 /** Tokens by weekday and hour, one blue ramp from quiet to busy. */
 export function Heatmap(props: { grid: number[][] }) {
@@ -153,15 +160,16 @@ export function Heatmap(props: { grid: number[][] }) {
   const level = (v: number) => (v <= 0 || max() === 0 ? 0 : Math.min(5, Math.ceil((v / max()) * 5)));
   return (
     <div class="heat">
-      <Show when={max() > 0} fallback={<p class="chart-empty">No activity in this range.</p>}>
-        <div class="heat__grid" role="grid" aria-label="Tokens by weekday and hour">
+      <Show when={max() > 0} fallback={<p class="chart-empty">{t("chart.noActivity")}</p>}>
+        <div class="heat__grid" role="grid" aria-label={t("chart.heatmap")}>
           <For each={props.grid}>
             {(row, d) => (
               <div class="heat__row" role="row">
-                <span class="heat__day">{WEEKDAYS[d()]}</span>
+                <span class="heat__day">{weekday(d())}</span>
                 <For each={row}>
                   {(value, h) => {
-                    const text = () => `${WEEKDAYS[d()]} ${String(h()).padStart(2, "0")}:00 · ${compact(value)} tokens`;
+                    const hour = () => `${String(h()).padStart(2, "0")}:00`;
+                    const text = () => t("chart.heatTip", { day: weekday(d()), hour: hour(), tokens: compact(value) });
                     return (
                       <span
                         class={`heat__cell heat-${level(value)}`}
@@ -187,11 +195,11 @@ export function Heatmap(props: { grid: number[][] }) {
           </div>
         </div>
         <div class="heat__foot">
-          <span class="heat__readout">{readout() ?? "Hover a cell for its total."}</span>
+          <span class="heat__readout">{readout() ?? t("chart.heatHint")}</span>
           <span class="heat__scale" aria-hidden="true">
-            Less
+            {t("chart.less")}
             <For each={[1, 2, 3, 4, 5]}>{(n) => <span class={`heat__cell heat-${n}`} />}</For>
-            More
+            {t("chart.more")}
           </span>
         </div>
       </Show>
@@ -201,23 +209,23 @@ export function Heatmap(props: { grid: number[][] }) {
 
 export function ModelsTable(props: { rows: ModelRow[]; total: number; compactView?: boolean }) {
   return (
-    <Show when={props.rows.length} fallback={<p class="chart-empty">No model usage in this range.</p>}>
+    <Show when={props.rows.length} fallback={<p class="chart-empty">{t("models.none")}</p>}>
       <table class="model-table">
         <thead>
           <tr>
-            <th>Model</th>
-            <th class="num">Requests</th>
+            <th>{t("models.model")}</th>
+            <th class="num">{t("models.requests")}</th>
             <Show when={!props.compactView}>
-              <th class="num">Input</th>
-              <th class="num">Output</th>
-              <th class="num">Cache write</th>
-              <th class="num">Cache read</th>
+              <th class="num">{t("models.input")}</th>
+              <th class="num">{t("models.output")}</th>
+              <th class="num">{t("models.cacheWrite")}</th>
+              <th class="num">{t("models.cacheRead")}</th>
             </Show>
-            <th class="num" title="Output tokens per second over the timed turns in this range, end to end">
-              Avg tok/s
+            <th class="num" title={t("models.speedHint")}>
+              {t("models.speed")}
             </th>
-            <th class="num">Tokens</th>
-            <th>Share</th>
+            <th class="num">{t("models.tokens")}</th>
+            <th>{t("models.share")}</th>
           </tr>
         </thead>
         <tbody>

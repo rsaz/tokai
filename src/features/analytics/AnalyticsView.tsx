@@ -3,9 +3,10 @@ import AnalyticsTitlebarButtons, { BackToPanel } from "../../components/Analytic
 import AppName from "../../components/AppName";
 import { ChartIcon, RefreshIcon } from "../../components/icons";
 import { checkupPending, getCheckup } from "../../lib/checkup";
-import { ageText, byModel, cachedHistory, getUsageHistory, sourceNotes, sum, weekGrid } from "../../lib/history";
+import { byModel, cachedHistory, getUsageHistory, sum, weekGrid } from "../../lib/history";
 import { columns } from "../../lib/historyColumns";
-import { type RangeKey, rangeOf } from "../../lib/historyRanges";
+import type { RangeKey } from "../../lib/historyRanges";
+import { t } from "../../lib/i18n";
 import {
   type CardId,
   defaultLayout,
@@ -18,7 +19,6 @@ import {
 import "../../styles/attention.css";
 import "../../styles/speed.css";
 import { legendSources, sourceShares } from "../../lib/presentSources";
-import { TOOL_NAMES } from "../../lib/sessions";
 import type { Appearance } from "../../lib/theme";
 import type { AnalyticsSection, AnalyticsTab, SourceId, UsageHistory, UsageSnapshot } from "../../lib/types";
 import { dragFromBar } from "../../lib/windowMode";
@@ -27,12 +27,10 @@ import SettingsPane from "../settings/SettingsPane";
 import { Board, type CardData, cardFor } from "./AnalyticsCards";
 import AnalyticsFooter from "./AnalyticsFooter";
 import AnalyticsSidebar from "./AnalyticsSidebar";
-import { EditLayoutButton, LayoutBar, RangePicker } from "./HeaderControls";
+import { EditLayoutButton, LayoutBar, RangePicker, SyncStatus } from "./HeaderControls";
 import { createRangeData } from "./longRange";
 import SourcesPane from "./SourcesPane";
 import { createSidebarDrawer, SidebarMenuButton } from "./sidebarDrawer";
-
-type ProviderSource = Exclude<SourceId, "all">;
 
 type AnalyticsViewProps = {
   snapshot: UsageSnapshot;
@@ -48,8 +46,6 @@ type AnalyticsViewProps = {
   onRefresh: () => Promise<void>;
   onBackToPanel: () => void;
 };
-
-const NAMES: Record<ProviderSource, string> = TOOL_NAMES;
 
 const HISTORY_REFRESH_MS = 5 * 60_000;
 
@@ -136,7 +132,7 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
     props.snapshot.providers.filter((p) => (source() === "all" || p.source === source()) && p.status !== "not_set_up"),
   );
   const shownSources = createMemo(() => legendSources(props.snapshot, slice(), source()));
-  const rangeText = () => rangeOf(range()).text;
+  const rangeText = () => t(`range.text.${range()}`);
 
   const cardData: CardData = {
     range,
@@ -168,7 +164,7 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
           <AppName />
         </div>
 
-        <nav class="analytics__nav" aria-label="Primary">
+        <nav class="analytics__nav" aria-label={t("nav.label")}>
           <For each={["analytics", "checkup", "sources", "settings"] as AnalyticsTab[]}>
             {(id) => (
               <button
@@ -176,9 +172,9 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
                 type="button"
                 onClick={() => setTab(id)}
               >
-                {id[0].toUpperCase() + id.slice(1)}
+                {t(`nav.${id}`)}
                 <Show when={id === "checkup" && checkupPending() > 0}>
-                  <span class="nav-dot" role="img" aria-label={`${checkupPending()} settings to fix`} />
+                  <span class="nav-dot" role="img" aria-label={t("nav.toFix", { count: checkupPending() })} />
                 </Show>
               </button>
             )}
@@ -207,26 +203,12 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
             <div class="analytics__header">
               <div class="analytics__heading">
                 <SidebarMenuButton drawer={drawer} />
-                <h1 class="analytics__title">Usage Analytics</h1>
-                <p class="analytics__subtitle">
-                  Limits are live from each provider. Tokens are measured from the tools' own records.
-                </p>
+                <h1 class="analytics__title">{t("analytics.title")}</h1>
+                <p class="analytics__subtitle">{t("analytics.subtitle")}</p>
               </div>
               <div class="analytics__actions">
                 <Show when={usesHistory() && history()}>
-                  {(shown) => (
-                    <span
-                      class="sync-status"
-                      role="status"
-                      title={historyError() ? `Last sync failed: ${historyError()}` : undefined}
-                    >
-                      {reading()
-                        ? `Loading analytics. Last update ${ageText(shown().readAt, now())}.`
-                        : historyError()
-                          ? `Sync failed. Last update ${ageText(shown().readAt, now())}.`
-                          : `Updated ${ageText(shown().readAt, now())}${sourceNotes(shown().sources, NAMES, now())}`}
-                    </span>
-                  )}
+                  {(shown) => <SyncStatus history={shown()} reading={reading()} error={historyError()} now={now()} />}
                 </Show>
                 <EditLayoutButton editing={editing()} onToggle={() => setEditing(!editing())} />
                 <button
@@ -234,10 +216,10 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
                   type="button"
                   disabled={syncing()}
                   onClick={syncNow}
-                  title="Read limits and token history again now"
+                  title={t("analytics.syncHint")}
                 >
                   <RefreshIcon />
-                  {syncing() ? "Syncing" : "Sync"}
+                  {t(syncing() ? "analytics.syncing" : "analytics.sync")}
                 </button>
                 <Show when={showsRange()}>
                   <RangePicker range={range()} onRange={setRange} />
@@ -252,11 +234,11 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
                   fallback={
                     <>
                       <span class="analytics__spinner" aria-hidden="true" />
-                      Loading analytics. The first read scans every recent session once and can take a minute.
+                      {t("analytics.loadingFirst")}
                     </>
                   }
                 >
-                  Could not read usage history. {historyError()}
+                  {t("analytics.loadFailed", { error: historyError()! })}
                 </Show>
               </p>
             </Show>
@@ -268,7 +250,7 @@ export default function AnalyticsView(props: AnalyticsViewProps) {
             <div class={`analytics__content${showsRange() && (reading() || !history()) ? " is-refreshing" : ""}`}>
               <Board view={section()} lanes={lanes()} render={renderCard} edit={editing() ? dragHost : undefined} />
               <Show when={!viewCards().length && !editing()}>
-                <p class="analytics__status">No cards in this view. Click Edit layout to drag cards here.</p>
+                <p class="analytics__status">{t("analytics.noCards")}</p>
               </Show>
             </div>
 

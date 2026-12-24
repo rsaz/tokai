@@ -3,13 +3,13 @@
 export type RangeKey = "today" | "7d" | "30d" | "90d" | "12m" | "24m";
 
 /** `grain` is one column of the chart. Long ranges are drawn from Tokai's daily totals (issue 154). */
-export const RANGES: { id: RangeKey; label: string; text: string; grain: string; long?: true }[] = [
-  { id: "today", label: "Today", text: "today", grain: "hour" },
-  { id: "7d", label: "7D", text: "last 7 days", grain: "day" },
-  { id: "30d", label: "30D", text: "last 30 days", grain: "day" },
-  { id: "90d", label: "90D", text: "last 13 weeks", grain: "week", long: true },
-  { id: "12m", label: "12M", text: "last 12 months", grain: "week", long: true },
-  { id: "24m", label: "24M", text: "last 24 months", grain: "month", long: true },
+export const RANGES: { id: RangeKey; grain: "hour" | "day" | "week" | "month"; long?: true }[] = [
+  { id: "today", grain: "hour" },
+  { id: "7d", grain: "day" },
+  { id: "30d", grain: "day" },
+  { id: "90d", grain: "week", long: true },
+  { id: "12m", grain: "week", long: true },
+  { id: "24m", grain: "month", long: true },
 ];
 
 export const rangeOf = (range: RangeKey) => RANGES.find((r) => r.id === range) ?? RANGES[0];

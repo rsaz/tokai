@@ -1,6 +1,8 @@
 /** The Usage chart's columns: buckets grouped into local hours, days, weeks or months. */
 import { freshTokens, middle } from "./history.ts";
 import { type RangeKey, rangeStart } from "./historyRanges.ts";
+import { t } from "./i18n.ts";
+import { dateLocale } from "./language.ts";
 import type { HourBucket, SourceId } from "./types";
 
 type ProviderSource = Exclude<SourceId, "all">;
@@ -47,7 +49,7 @@ function hourColumns(buckets: HourBucket[], now: Date): Column[] {
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() / 1000;
   const hh = (secs: number) => String(new Date(secs * 1000).getHours()).padStart(2, "0");
   const zone = (secs: number) =>
-    new Intl.DateTimeFormat(undefined, { timeZoneName: "short" })
+    new Intl.DateTimeFormat(dateLocale(), { timeZoneName: "short" })
       .formatToParts(new Date(secs * 1000))
       .find((p) => p.type === "timeZoneName")?.value ?? "";
   const oddDay = next - midnight !== 86_400;
@@ -66,8 +68,8 @@ function hourColumns(buckets: HourBucket[], now: Date): Column[] {
 }
 
 function dayLabel(day: Date, days: number, ago: number): string {
-  if (days === 7) return day.toLocaleDateString(undefined, { weekday: "short" });
-  return ago % 5 === 0 ? day.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+  if (days === 7) return day.toLocaleDateString(dateLocale(), { weekday: "short" });
+  return ago % 5 === 0 ? day.toLocaleDateString(dateLocale(), { month: "short", day: "numeric" }) : "";
 }
 
 function dayColumns(buckets: HourBucket[], days: number, now: Date): Column[] {
@@ -78,7 +80,7 @@ function dayColumns(buckets: HourBucket[], days: number, now: Date): Column[] {
     const col: Column = {
       start: Math.floor(day.getTime() / 1000),
       label: dayLabel(day, days, d),
-      title: day.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }),
+      title: day.toLocaleDateString(dateLocale(), { weekday: "short", month: "short", day: "numeric" }),
       bySource: emptySources(),
       total: 0,
     };
@@ -108,8 +110,8 @@ function weekColumns(buckets: HourBucket[], range: RangeKey, now: Date): Column[
     const [monday, sunday] = [step(n), step(n + 6)];
     const label = range === "90d" ? (n % 14 === 0 ? dayMonth(monday) : "") : sunday.getDate() <= 7 ? month(sunday) : "";
     const year = sunday.getFullYear() === now.getFullYear() ? "" : `, ${sunday.getFullYear()}`;
-    const soFar = sunday > now ? " (so far)" : "";
-    const title = `${dayMonth(monday)} – ${dayMonth(sunday)}${year}${soFar}`;
+    const period = `${dayMonth(monday)} – ${dayMonth(sunday)}${year}`;
+    const title = sunday > now ? t("long.soFar", { period }) : period;
     cols.push({ start: secs(monday), label, title, bySource: emptySources(), total: 0 });
   }
   return fill(cols, buckets);
@@ -122,11 +124,11 @@ function monthColumns(buckets: HourBucket[], now: Date): Column[] {
   const step = (n: number) => new Date(first.getFullYear(), first.getMonth() + n, 1);
   for (let n = 0; step(n) <= now; n++) {
     const day = step(n);
-    const name = day.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    const name = day.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" });
     cols.push({
       start: secs(day),
       label: day.getMonth() % 3 === 0 ? month(day) : "",
-      title: step(n + 1) > now ? `${name} (so far)` : name,
+      title: step(n + 1) > now ? t("long.soFar", { period: name }) : name,
       bySource: emptySources(),
       total: 0,
     });
@@ -134,8 +136,8 @@ function monthColumns(buckets: HourBucket[], now: Date): Column[] {
   return fill(cols, buckets);
 }
 
-const dayMonth = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const dayMonth = (d: Date) => d.toLocaleDateString(dateLocale(), { month: "short", day: "numeric" });
 
 /** "Apr"; January shows its year, so a long axis says where one year ends. */
 const month = (d: Date) =>
-  d.getMonth() === 0 ? String(d.getFullYear()) : d.toLocaleDateString(undefined, { month: "short" });
+  d.getMonth() === 0 ? String(d.getFullYear()) : d.toLocaleDateString(dateLocale(), { month: "short" });

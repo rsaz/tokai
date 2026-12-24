@@ -3,6 +3,7 @@
  * (`reset_log.rs`); this lines them up per limit, with a gap where nobody was looking.
  * Pure, so `node src/lib/resetLog.check.ts` can check it.
  */
+import { t } from "./i18n.ts";
 import { resetTime } from "./resetClock.ts";
 import type { ProviderUsage, ResetWindow, SourceId } from "./types.ts";
 import { isMoney } from "./useFirst.ts";
@@ -93,11 +94,11 @@ function spanBefore(secs: number): string {
 }
 
 export function slotTitle(slot: ResetSlot, now = Date.now() / 1000): string {
-  if (slot.kind === "unknown") return `About ${resetTime(slot.resetsAt, now)} · Tokai was not running`;
+  if (slot.kind === "unknown") return t("resetLog.unseen", { when: resetTime(slot.resetsAt, now) });
   const { resetsAt, seenAt, usedPercent } = slot.window;
-  const when = `Reset ${resetTime(resetsAt, now)}`;
-  if (slot.kind === "read") return `${when} · ${slot.left}% left, ${usedPercent}% used`;
-  return `${when} · at most ${slot.left}% left (last read ${spanBefore(resetsAt - seenAt)} before)`;
+  const [when, left] = [resetTime(resetsAt, now), slot.left];
+  if (slot.kind === "read") return t("resetLog.read", { when, left, used: usedPercent });
+  return t("resetLog.early", { when, left, time: spanBefore(resetsAt - seenAt) });
 }
 
 /** The soonest reset still ahead that will give a limit its first column: what an empty card says to expect. */
