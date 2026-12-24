@@ -1,0 +1,73 @@
+# Temporary, on this branch only: proves the fix for #164 on real Windows.
+# A service that keeps tokai.exe open for a few seconds and refuses to stop
+# stands in for the antivirus service or the exiting Tokai. The published
+# 1.16.0 installer must abort, the one built here must wait and install.
+name: Windows update test (#164)
+on:
+  push:
+    branches: [fix/164-windows-update-wait]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          shared-key: release-windows
+          save-if: false
+      - name: Build the installer
+        shell: bash
+        run: npx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: Update while tokai.exe is held open
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download v1.16.0 --repo rsaz/tokai --pattern '*_x64-setup.exe' --dir old
+          $old = (Get-ChildItem old\*.exe).FullName
+          $new = (Get-ChildItem src-tauri\target\release\bundle\nsis\*-setup.exe).FullName
+          $exe = "$env:LOCALAPPDATA\Tokai\tokai.exe"
+          $hold = "$PWD\hold.exe"
+          Add-Type -OutputAssembly $hold -OutputType ConsoleApplication -ReferencedAssemblies System.ServiceProcess -TypeDefinition @"
+          using System.IO; using System.ServiceProcess; using System.Threading;
+          class Hold : ServiceBase {
+            Hold() { ServiceName = "Hold"; CanStop = false; }
+            protected override void OnStart(string[] a) {
+              var f = new FileStream(a[0], FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+              int ms = int.Parse(a[1]);
+              new Thread(() => { Thread.Sleep(ms); f.Dispose(); System.Environment.Exit(0); }).Start();
+            }
+            static void Main() { Run(new Hold()); }
+          }
+          "@
+          sc.exe create Hold binPath= $hold | Out-Null
+          function Update($setup, $ms) {
+            if ($ms -gt 0) { sc.exe start Hold $exe $ms | Out-Null; Start-Sleep -Milliseconds 800 }
+            $t = Get-Date
+            $p = Start-Process $setup -ArgumentList '/S','/UPDATE' -PassThru -Wait
+            $s = [int]((Get-Date) - $t).TotalSeconds
+            while ((Get-Service Hold).Status -ne 'Stopped') { Start-Sleep -Milliseconds 300 }
+            Write-Host "held $ms ms -> exit $($p.ExitCode) after $s s"
+            return $p.ExitCode
+          }
+          $first = Start-Process $old -ArgumentList '/S' -PassThru -Wait
+          if ($first.ExitCode -ne 0) { throw 'the 1.16.0 install failed' }
+          $before = Update $old 5000
+          $after = Update $new 5000
+          $free = Update $new 0
+          $stuck = Update $new 30000
+          Write-Host "1.16.0 held: $before | fixed held 5 s: $after | fixed free: $free | fixed held 30 s: $stuck"
+          if ($before -eq 0) { throw '1.16.0 did not fail: this test does not reproduce the bug' }
+          if ($after -ne 0 -or $free -ne 0) { throw 'the fixed installer failed' }
+          if ($stuck -eq 0) { throw 'a file held for 30 s should still stop the installer' }
