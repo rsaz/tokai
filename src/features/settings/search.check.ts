@@ -35,6 +35,9 @@ assert(
 );
 const merged = highlightParts("Opacity", queryWords("opa pac"));
 assert(merged.length === 2 && merged[0].text === "Opac" && merged[0].hit, `overlaps merge: ${JSON.stringify(merged)}`);
+const accents = highlightParts("Notificações", queryWords("notificacoes"));
+assert(accents.length === 1 && accents[0].hit, `accents do not matter: ${JSON.stringify(accents)}`);
+assert(matches("Notificações", queryWords("AÇÕES")), "an accent typed matches too");
 assert(highlightParts("Theme", []).length === 1, "no words, no marks");
 
 if (failures.length) throw new Error(`settings search checks failed:\n${failures.join("\n")}`);

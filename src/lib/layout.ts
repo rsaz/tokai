@@ -11,21 +11,38 @@ import type { AnalyticsSection, AnalyticsTab, SourceId } from "./types.ts";
 /** A view Tokai can open on: a panel tab, an Analytics view or another Analytics tab. */
 export type StartView = `panel:${SourceId}` | `analytics:${AnalyticsSection}` | Exclude<AnalyticsTab, "analytics">;
 
-export const START_VIEWS: { id: StartView; label: string; group: "Panel" | "Analytics" }[] = [
-  { id: "panel:all", label: "All", group: "Panel" },
-  { id: "panel:claude", label: "Claude", group: "Panel" },
-  { id: "panel:codex", label: "Codex", group: "Panel" },
-  { id: "panel:cursor", label: "Cursor", group: "Panel" },
-  { id: "panel:opencode", label: "OpenCode", group: "Panel" },
-  { id: "panel:agy", label: "Antigravity", group: "Panel" },
-  { id: "analytics:usage", label: "Usage", group: "Analytics" },
-  { id: "analytics:live", label: "Live", group: "Analytics" },
-  { id: "analytics:models", label: "Models", group: "Analytics" },
-  { id: "analytics:limits", label: "Limits", group: "Analytics" },
-  { id: "checkup", label: "Checkup", group: "Analytics" },
-  { id: "sources", label: "Sources", group: "Analytics" },
-  { id: "settings", label: "Settings", group: "Analytics" },
+export const START_VIEWS: { id: StartView; group: "panel" | "analytics" }[] = [
+  { id: "panel:all", group: "panel" },
+  { id: "panel:claude", group: "panel" },
+  { id: "panel:codex", group: "panel" },
+  { id: "panel:cursor", group: "panel" },
+  { id: "panel:opencode", group: "panel" },
+  { id: "panel:agy", group: "panel" },
+  { id: "analytics:usage", group: "analytics" },
+  { id: "analytics:live", group: "analytics" },
+  { id: "analytics:models", group: "analytics" },
+  { id: "analytics:limits", group: "analytics" },
+  { id: "checkup", group: "analytics" },
+  { id: "sources", group: "analytics" },
+  { id: "settings", group: "analytics" },
 ];
+
+/** The tools by the short name their panel tab has. */
+export const PANEL_TOOLS: Record<Exclude<SourceId, "all">, string> = {
+  claude: "Claude",
+  codex: "Codex",
+  cursor: "Cursor",
+  opencode: "OpenCode",
+  agy: "Antigravity",
+};
+
+/** A start view's name: the tool, or the view as the panel and Analytics call it. */
+export function startViewName(view: StartView): string {
+  const [kind, part] = view.split(":");
+  if (kind === "analytics") return viewName(part as AnalyticsSection);
+  if (kind !== "panel") return t(`nav.${kind as "checkup" | "sources" | "settings"}`);
+  return part === "all" ? t("panel.all") : PANEL_TOOLS[part as keyof typeof PANEL_TOOLS];
+}
 
 export const DEFAULT_START_VIEW: StartView = "panel:all";
 const START_VIEW_KEY = "tokai.startView";
@@ -171,12 +188,9 @@ export const CARD_VIEWS: { id: AnalyticsSection }[] = [
 ];
 export const viewName = (view: AnalyticsSection): string => t(`view.${view}`);
 
-export const LANES: { id: Lane; label: string }[] = [
-  { id: "top", label: "Top, full width" },
-  { id: "left", label: "Left column" },
-  { id: "right", label: "Right column" },
-  { id: "bottom", label: "Bottom, full width" },
-];
+export const LANES: { id: Lane }[] = [{ id: "top" }, { id: "left" }, { id: "right" }, { id: "bottom" }];
+
+export const laneName = (lane: Lane): string => t(`layout.lane.${lane}`);
 
 export const cardTitle = (card: CardId): string => t(`card.${card}`);
 

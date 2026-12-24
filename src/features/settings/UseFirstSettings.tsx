@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { t } from "../../lib/i18n";
 import { readUseFirst, storeUseFirst, type UseFirstPrefs } from "../../lib/useFirstPrefs";
 import { SwitchSetting } from "./Setting";
 
@@ -14,17 +15,17 @@ export default function UseFirstSettings() {
     <>
       <SwitchSetting
         id="use-first-hint"
-        label="Suggest which tool to use now"
-        find="all tab use first next recommend"
-        hint="On the All tab: the tool to use now (room left, soonest reset first) and the one to use next."
+        label={t("set.useFirst")}
+        find="find.useFirst"
+        hint={t("set.useFirst.hint")}
         on={prefs().hint}
         onToggle={() => flip("hint")}
       />
       <SwitchSetting
         id="use-first-sort"
-        label="Sort All by that order"
-        find="all tab order sort"
-        hint="Put the tool to use now at the top of the All tab. Tabs keep their order."
+        label={t("set.useFirstSort")}
+        find="find.useFirstSort"
+        hint={t("set.useFirstSort.hint")}
         on={prefs().sort}
         dim={!prefs().hint}
         onToggle={() => flip("sort")}

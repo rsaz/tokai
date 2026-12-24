@@ -1,7 +1,18 @@
 /**
  * Self-check for the texts and languages. Run: `node --import tsx src/lib/i18n.check.ts`.
  */
-import { checkText, detailText, english, labelText, placeText, readText, t, whyText } from "./i18n.ts";
+import {
+  checkText,
+  detailText,
+  english,
+  labelText,
+  placeText,
+  readText,
+  t,
+  tAround,
+  toldText,
+  whyText,
+} from "./i18n.ts";
 import { setLanguage } from "./language.ts";
 
 const failures: string[] = [];
@@ -59,6 +70,16 @@ same(
   "O uso do Claude não está disponível. Sem conexão com Claude: não foi possível acessar api.anthropic.com.",
 );
 same(whyText("parse auth.json: expected value"), "parse auth.json: expected value");
+
+same(toldText("Tokai replaces itself and restarts."), "O Tokai se substitui e reinicia.");
+same(toldText("The update failed: HTTP 502"), "A atualização falhou: HTTP 502");
+same(toldText("ntfy answered HTTP 502."), "ntfy respondeu HTTP 502.");
+same(
+  toldText("ntfy server: needs to be a full URL, such as https://ntfy.sh."),
+  "Servidor ntfy: precisa ser uma URL completa, como https://ntfy.sh.",
+);
+same(toldText("Permission denied (os error 13)"), "Permission denied (os error 13)");
+same(tAround("whatsNew.running", "app", { version: "1.2.3" }).join("|"), "| 1.2.3 está em uso.");
 
 setLanguage("es");
 same(checkText("246 lines"), "246 líneas");

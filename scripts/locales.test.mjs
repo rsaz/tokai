@@ -12,7 +12,7 @@ const files = readdirSync(join(root, "src/locales"));
 const texts = Object.fromEntries(files.map((name) => [name, JSON.parse(read(`src/locales/${name}`))]));
 const en = texts["en.json"];
 /** Texts Rust writes in English and the page recognizes (`recognize` in src/lib/i18n.ts). */
-const RUST_WORDS = /^(detail|why|check|read|place)\./;
+const RUST_WORDS = /^(detail|why|check|read|place|told)\./;
 const valuesOf = (text) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
 const code = readdirSync(join(root, "src"), { recursive: true })
   .filter((path) => /\.tsx?$/.test(path) && !path.endsWith(".check.ts"))

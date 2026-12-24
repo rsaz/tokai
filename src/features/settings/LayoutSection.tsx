@@ -1,4 +1,5 @@
 import { createSignal, For, useContext } from "solid-js";
+import { t } from "../../lib/i18n";
 import {
   CARD_VIEWS,
   type CardId,
@@ -7,6 +8,7 @@ import {
   LANES,
   type Lane,
   type Layout,
+  laneName,
   moveCard,
   nudgeCard,
   viewName,
@@ -40,14 +42,15 @@ export default function LayoutSection(props: { layout: Layout; onLayoutChange: (
     props.onLayoutChange(moveCard(props.layout, card, { view, lane }));
 
   return (
-    <SettingsSection id="layout" title="Layout" find="panel order arrange">
+    <SettingsSection id="layout" title={t("set.title.layout")} find="find.layout">
       <UseFirstSettings />
       <Setting
-        label="Analytics cards"
-        find={`move arrange drag edit layout lane view ${rows()
+        label={t("set.cards")}
+        find="find.cards"
+        holds={rows()
           .map((row) => cardTitle(row.card))
-          .join(" ")}`}
-        hint="Put each card in any view, above, beside or below the others. Edit layout in Analytics does the same by dragging."
+          .join(" ")}
+        hint={t("set.cards.hint")}
         stack
       >
         <details
@@ -55,15 +58,15 @@ export default function LayoutSection(props: { layout: Layout; onLayoutChange: (
           open={open() || words().length > 0}
           onToggle={(e) => words().length === 0 && setOpen(e.currentTarget.open)}
         >
-          <summary class="settings-more__summary">Arrange {rows().length} cards</summary>
+          <summary class="settings-more__summary">{t("set.cards.arrange", { count: rows().length })}</summary>
           <div class="settings-more__tools">
             <button
               type="button"
               class="layout__reset"
               onClick={() => props.onLayoutChange(defaultLayout())}
-              title="Put every card back where Tokai first had it"
+              title={t("set.cards.resetHint")}
             >
-              Reset to default
+              {t("set.cards.reset")}
             </button>
           </div>
           <ul class="layout__cards">
@@ -73,7 +76,7 @@ export default function LayoutSection(props: { layout: Layout; onLayoutChange: (
                   <span class="layout__name">{cardTitle(row.card)}</span>
                   <select
                     class="theme-picker__select layout__select"
-                    aria-label={`${cardTitle(row.card)} view`}
+                    aria-label={t("set.cards.view", { card: cardTitle(row.card) })}
                     value={row.view}
                     onChange={(e) => move(row.card, e.currentTarget.value as AnalyticsSection, row.lane)}
                   >
@@ -81,16 +84,16 @@ export default function LayoutSection(props: { layout: Layout; onLayoutChange: (
                   </select>
                   <select
                     class="theme-picker__select layout__select"
-                    aria-label={`${cardTitle(row.card)} place`}
+                    aria-label={t("set.cards.place", { card: cardTitle(row.card) })}
                     value={row.lane}
                     onChange={(e) => move(row.card, row.view, e.currentTarget.value as Lane)}
                   >
-                    <For each={LANES}>{(lane) => <option value={lane.id}>{lane.label}</option>}</For>
+                    <For each={LANES}>{(lane) => <option value={lane.id}>{laneName(lane.id)}</option>}</For>
                   </select>
                   <button
                     type="button"
                     class="layout__nudge"
-                    aria-label={`Move ${cardTitle(row.card)} up`}
+                    aria-label={t("set.cards.up", { card: cardTitle(row.card) })}
                     disabled={row.first}
                     onClick={() => props.onLayoutChange(nudgeCard(props.layout, row.card, -1))}
                   >
@@ -99,7 +102,7 @@ export default function LayoutSection(props: { layout: Layout; onLayoutChange: (
                   <button
                     type="button"
                     class="layout__nudge"
-                    aria-label={`Move ${cardTitle(row.card)} down`}
+                    aria-label={t("set.cards.down", { card: cardTitle(row.card) })}
                     disabled={row.last}
                     onClick={() => props.onLayoutChange(nudgeCard(props.layout, row.card, 1))}
                   >

@@ -1,26 +1,21 @@
 import { createResource, createSignal, For, type JSX, Show } from "solid-js";
 import { type AlertSettings, getAlertSettings, sendTestNotification, setAlertSettings } from "../../lib/alerts";
+import { type TextKey, t } from "../../lib/i18n";
 import { latestSave } from "../../lib/latestSave";
 import { isBrowserPreview } from "../../lib/usage";
 import PhoneChannels from "./PhoneChannels";
 import { Setting, SettingsGroup, SettingsSection, SwitchSetting } from "./Setting";
 
 const THRESHOLDS = [50, 60, 70, 75, 80, 85, 90, 95];
-const LEADS = [
-  { mins: 60, label: "1 hour" },
-  { mins: 360, label: "6 hours" },
-  { mins: 1440, label: "1 day" },
-  { mins: 4320, label: "3 days" },
-  { mins: 10080, label: "7 days" },
-];
+const LEADS = [60, 360, 1440, 4320, 10080];
+const FEED_LEADS = [15, 30, 60, 180, 1440];
 
-const FEED_LEADS = [
-  { mins: 15, label: "15 minutes" },
-  { mins: 30, label: "30 minutes" },
-  { mins: 60, label: "1 hour" },
-  { mins: 180, label: "3 hours" },
-  { mins: 1440, label: "1 day" },
-];
+/** "15 minutes", "1 hour", "3 days" for a lead time in minutes. */
+function leadText(mins: number): string {
+  if (mins < 60) return t("unit.minutes", { count: mins });
+  if (mins < 1440) return mins === 60 ? t("unit.hour") : t("unit.hours", { count: mins / 60 });
+  return mins === 1440 ? t("unit.day") : t("unit.days", { count: mins / 1440 });
+}
 
 type Toggle =
   | "limitAlerts"
@@ -44,7 +39,7 @@ export default function NotificationsSection() {
   const settings = () => override() ?? loaded();
 
   // Saves in order; a failed save shows what is really saved again.
-  const save = latestSave(setAlertSettings, setOverride, (err) => setNote(`Could not save: ${String(err)}`));
+  const save = latestSave(setAlertSettings, setOverride, (err) => setNote(t("set.saveFailed", { error: String(err) })));
 
   async function update(patch: Partial<AlertSettings>) {
     const current = settings();
@@ -57,39 +52,36 @@ export default function NotificationsSection() {
     setNote("");
     try {
       await sendTestNotification();
-      setNote(
-        isBrowserPreview ? "Preview only: the app sends a real notification." : "Sent. Check your notifications.",
-      );
+      setNote(t(isBrowserPreview ? "notify.test.preview" : "notify.test.sent"));
     } catch (err) {
-      setNote(`Could not send: ${String(err)}`);
+      setNote(t("set.sendFailed", { error: String(err) }));
     }
   }
 
   return (
-    <SettingsSection id="notifications" title="Notifications" find="alerts alert notify warn">
+    <SettingsSection id="notifications" title={t("set.title.notifications")} find="find.notifications">
       <Show when={settings()}>
         {(s) => {
           const off = () => !s().enabled;
-          const toggle = (key: Toggle, id: string, label: string, hint: string, find = "") => (
+          const toggle = (key: Toggle, id: string, find?: TextKey) => (
             <SwitchSetting
               id={id}
-              label={label}
+              label={t(`notify.${key}`)}
               find={find}
-              hint={hint}
+              hint={t(`notify.${key}.hint`)}
               on={s()[key]}
               onToggle={() => void update({ [key]: !s()[key] })}
             />
           );
           const choice = (
             id: string,
-            label: string,
-            hint: string,
+            name: "threshold" | "expiryLead" | "feedLead",
             dim: () => boolean,
             value: () => number,
             options: () => JSX.Element,
             pick: (n: number) => void,
           ) => (
-            <Setting label={label} labelFor={id} hint={hint} dim={dim()}>
+            <Setting label={t(`notify.${name}`)} labelFor={id} hint={t(`notify.${name}.hint`)} dim={dim()}>
               <select
                 id={id}
                 class="theme-picker__select"
@@ -105,25 +97,18 @@ export default function NotificationsSection() {
             <>
               <SwitchSetting
                 id="alerts-master"
-                label="Desktop notifications"
-                find="enable turn on master"
-                hint="Off by default. Alerts are checked on every refresh, also while Tokai sits in the tray. Nothing about you is sent over the network unless you switch on a phone channel below."
+                label={t("notify.master")}
+                find="find.master"
+                hint={t("notify.master.hint")}
                 on={s().enabled}
                 onToggle={() => void update({ enabled: !s().enabled })}
               />
 
-              <SettingsGroup title="Limits" dim={off()}>
-                {toggle(
-                  "limitAlerts",
-                  "alerts-limit",
-                  "Limit alerts",
-                  "Once per limit and window, at the level below and again at 100%.",
-                  "threshold percent full",
-                )}
+              <SettingsGroup title={t("notify.limits")} dim={off()}>
+                {toggle("limitAlerts", "alerts-limit", "find.limitAlerts")}
                 {choice(
                   "alerts-threshold",
-                  "Alert at",
-                  "Used share of a limit. Bars turn amber at 50% and red at 80%, so 80% alerts as a bar turns red.",
+                  "threshold",
                   () => !s().limitAlerts,
                   () => s().thresholdPercent,
                   () => (
@@ -134,68 +119,40 @@ export default function NotificationsSection() {
                           : [...THRESHOLDS, s().thresholdPercent].sort((a, b) => a - b)
                       }
                     >
-                      {(t) => <option value={t}>{t}%</option>}
+                      {(level) => <option value={level}>{level}%</option>}
                     </For>
                   ),
                   (n) => void update({ thresholdPercent: n }),
                 )}
-                {toggle(
-                  "sessionSpike",
-                  "alerts-spike",
-                  "Burn spike",
-                  "One session burns a weekly limit at more than twice the pace that lasts to the reset. Like the tray rings, it watches pace, not how full a limit is. Reads the token history on each refresh.",
-                  "fast pace session",
-                )}
+                {toggle("sessionSpike", "alerts-spike", "find.sessionSpike")}
               </SettingsGroup>
 
-              <SettingsGroup title="Limit resets" find="banked reset" dim={off()}>
-                {toggle("windowReset", "alerts-window", "Window reset", "A limit that was high starts a new window.")}
-                {toggle(
-                  "newBankedReset",
-                  "alerts-new",
-                  "New limit reset",
-                  "A limit reset you can spend becomes available.",
-                )}
-                {toggle(
-                  "expiryReminder",
-                  "alerts-expiry",
-                  "Limit reset expiring",
-                  "One reminder before an unused limit reset expires.",
-                )}
+              <SettingsGroup title={t("notify.resets")} find="find.resets" dim={off()}>
+                {toggle("windowReset", "alerts-window")}
+                {toggle("newBankedReset", "alerts-new")}
+                {toggle("expiryReminder", "alerts-expiry")}
                 {choice(
                   "alerts-lead",
-                  "Remind me",
-                  "How long before it expires.",
+                  "expiryLead",
                   () => !s().expiryReminder,
                   () => s().expiryLeadMins,
                   () => (
-                    <For each={LEADS}>{(l) => <option value={l.mins}>{l.label}</option>}</For>
+                    <For each={LEADS}>{(mins) => <option value={mins}>{leadText(mins)}</option>}</For>
                   ),
                   (n) => void update({ expiryLeadMins: n }),
                 )}
               </SettingsGroup>
 
-              <SettingsGroup title="Vendor announcements" find="agentresets feed public" dim={off()}>
-                {toggle(
-                  "feedAnnouncements",
-                  "alerts-feed-new",
-                  "Reset announced",
-                  "A vendor announces a reset for everyone (Claude, Codex). Reads the public feed at agentresets.com every 5 minutes. It sends nothing about you.",
-                )}
-                {toggle(
-                  "feedUpcoming",
-                  "alerts-feed-soon",
-                  "Announced reset soon",
-                  "A reset the vendor scheduled is about to happen. Same public feed.",
-                )}
+              <SettingsGroup title={t("notify.vendor")} find="find.vendor" dim={off()}>
+                {toggle("feedAnnouncements", "alerts-feed-new")}
+                {toggle("feedUpcoming", "alerts-feed-soon")}
                 {choice(
                   "alerts-feed-lead",
-                  "Warn me",
-                  "How long before the announced reset.",
+                  "feedLead",
                   () => !s().feedUpcoming,
                   () => s().feedLeadMins,
                   () => (
-                    <For each={FEED_LEADS}>{(l) => <option value={l.mins}>{l.label}</option>}</For>
+                    <For each={FEED_LEADS}>{(mins) => <option value={mins}>{leadText(mins)}</option>}</For>
                   ),
                   (n) => void update({ feedLeadMins: n }),
                 )}
@@ -203,14 +160,10 @@ export default function NotificationsSection() {
 
               <PhoneChannels settings={s()} update={update} saved={() => saving} dim={off()} />
 
-              <SettingsGroup title="Try it">
-                <Setting
-                  label="Test"
-                  find="send try preview"
-                  hint={note() || "See how an alert looks on your desktop."}
-                >
+              <SettingsGroup title={t("notify.tryIt")}>
+                <Setting label={t("notify.test")} find="find.test" hint={note() || t("notify.test.hint")}>
                   <button type="button" class="analytics__back" onClick={() => void test()}>
-                    Send test notification
+                    {t("notify.test.send")}
                   </button>
                 </Setting>
               </SettingsGroup>

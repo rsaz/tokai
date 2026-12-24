@@ -1,13 +1,14 @@
 import { For, Show } from "solid-js";
 import { LanguageSelect } from "../../components/LanguagePicker";
-import { START_VIEWS, type StartView, startView, storeStartView } from "../../lib/layout";
+import { t } from "../../lib/i18n";
+import { START_VIEWS, type StartView, startView, startViewName, storeStartView } from "../../lib/layout";
 import { isBrowserPreview } from "../../lib/usage";
 import { Setting, SettingsSection, SwitchSetting } from "./Setting";
 import { iconOn, toggleStartAtLogin, toggleTrayIcon, trayNote, traySettings } from "./trayStore";
 
 const MAC = /Mac/i.test(navigator.userAgent);
 /** "tray", or "menu bar" on macOS. */
-export const PLACE = MAC ? "menu bar" : "tray";
+export const trayPlace = (): string => t(MAC ? "set.place.menuBar" : "set.place.tray");
 
 type RefreshOption = { ms: number; label: string };
 
@@ -24,53 +25,35 @@ export default function EssentialsSection(props: {
   const s = traySettings;
   const locked = () => !s() || isBrowserPreview;
   const iconHint = () => {
-    if (!iconOn()) {
-      return `Off: no ${PLACE} icon. Clicking away minimizes the panel, the X quits, and the shortcut still opens it.`;
-    }
-    if (s() && !s()?.trayAvailable) {
-      return "This desktop has no tray right now (on GNOME, turn on the AppIndicator extension). Until then Tokai minimizes instead.";
-    }
-    return `Clicking away or the X hides Tokai to its ${PLACE} icon.`;
+    if (!iconOn()) return t("set.icon.off", { place: trayPlace() });
+    if (s() && !s()?.trayAvailable) return t("set.icon.noTray");
+    return t("set.icon.on", { place: trayPlace() });
   };
 
   return (
-    <SettingsSection id="essentials" title="Essentials" find="general startup basics">
+    <SettingsSection id="essentials" title={t("set.title.essentials")} find="find.essentials">
       <SwitchSetting
         id="start-at-login"
-        label="Start at login"
-        find="autostart boot launch startup open when computer starts"
-        hint={
-          iconOn() && s()?.trayAvailable
-            ? `Starts quietly in the ${PLACE} when you log in.`
-            : "Opens the panel when you log in."
-        }
+        label={t("set.login")}
+        find="find.login"
+        hint={iconOn() && s()?.trayAvailable ? t("set.login.quiet", { place: trayPlace() }) : t("set.login.opens")}
         on={s()?.startAtLogin ?? false}
         locked={locked()}
         onToggle={toggleStartAtLogin}
       />
       <SwitchSetting
         id="tray-icon"
-        label={`Show Tokai in the ${PLACE}`}
-        find="tray menu bar icon system tray hide minimize close"
+        label={t("set.icon", { place: trayPlace() })}
+        find="find.icon"
         hint={iconHint()}
         on={iconOn()}
         locked={locked()}
         onToggle={toggleTrayIcon}
       />
-      <Setting
-        label="Language"
-        labelFor="language"
-        find="language idioma português portugues español espanol translation english"
-        hint="Tool names, models and commands stay as they are."
-      >
+      <Setting label={t("language.title")} labelFor="language" find="find.language" hint={t("set.language.hint")}>
         <LanguageSelect id="language" />
       </Setting>
-      <Setting
-        label="Read usage every"
-        labelFor="refresh-every"
-        find="refresh interval sync poll update minutes frequency token history"
-        hint="Limits for all tools. Claude's live usage is read at most every 3 minutes, whatever this says. Token history is read when Analytics opens, then every 5 minutes while it stays open."
-      >
+      <Setting label={t("set.refresh")} labelFor="refresh-every" find="find.refresh" hint={t("set.refresh.hint")}>
         <select
           id="refresh-every"
           class="theme-picker__select"
@@ -80,23 +63,18 @@ export default function EssentialsSection(props: {
           <For each={props.refreshOptions}>{(o) => <option value={o.ms}>{o.label}</option>}</For>
         </select>
       </Setting>
-      <Setting
-        label="Open on"
-        labelFor="start-view"
-        find="start view default tab home pin launch"
-        hint="The view Tokai shows when it starts. You can also pin a view in the Analytics sidebar."
-      >
+      <Setting label={t("set.openOn")} labelFor="start-view" find="find.openOn" hint={t("set.openOn.hint")}>
         <select
           id="start-view"
           class="theme-picker__select layout__select"
           value={startView()}
           onChange={(e) => storeStartView(e.currentTarget.value as StartView)}
         >
-          <For each={["Panel", "Analytics"] as const}>
+          <For each={["panel", "analytics"] as const}>
             {(group) => (
-              <optgroup label={group}>
+              <optgroup label={t(group === "panel" ? "set.openOn.panel" : "nav.analytics")}>
                 <For each={START_VIEWS.filter((view) => view.group === group)}>
-                  {(view) => <option value={view.id}>{view.label}</option>}
+                  {(view) => <option value={view.id}>{startViewName(view.id)}</option>}
                 </For>
               </optgroup>
             )}

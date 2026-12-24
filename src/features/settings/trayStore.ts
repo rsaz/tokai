@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { t } from "../../lib/i18n";
 import { getTraySettings, setStartAtLogin, setTrayIcon, type TraySettings } from "../../lib/traySettings";
 
 /**
@@ -14,7 +15,7 @@ export const traySettings = settings;
 export const trayNote = note;
 
 export function reloadTraySettings(): void {
-  getTraySettings().then(setSettings, (err) => setNote(`Could not read the tray settings: ${String(err)}`));
+  getTraySettings().then(setSettings, (err) => setNote(t("set.trayFailed", { error: String(err) })));
 }
 
 async function change(run: () => Promise<TraySettings>) {
@@ -22,7 +23,7 @@ async function change(run: () => Promise<TraySettings>) {
     setNote("");
     setSettings(await run());
   } catch (err) {
-    setNote(`Could not change it: ${String(err)}`);
+    setNote(t("set.changeFailed", { error: String(err) }));
   }
 }
 

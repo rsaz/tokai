@@ -1,5 +1,7 @@
 /* ---- Settings (Analytics → Settings) ---- */
 .settings-pane {
+  /* As wide as the window allows, never as wide as the section links. */
+  grid-template-columns: minmax(0, 1fr);
   max-width: 860px;
 }
 
@@ -66,10 +68,9 @@
 
 .settings-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin-top: 14px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 .settings-nav__link {
   display: inline-flex;

@@ -29,9 +29,9 @@ export const t = (key: TextKey, values: Values = {}): string => fill(text(key), 
 /** The same in English, whatever language is chosen: for agent prompts and the GitHub issue, which stay in English. */
 export const english = (key: TextKey, values: Values = {}): string => fill(en[key], values);
 
-/** The text before and after one `{value}`, for a value drawn in its own element ("Use **Codex** now"). */
-export function tAround(key: TextKey, value: string): [before: string, after: string] {
-  const [before = "", after = ""] = text(key).split(`{${value}}`);
+/** The text before and after one `{value}`, for a value drawn in its own element ("Use **Codex** now"); `values` fills the others. */
+export function tAround(key: TextKey, value: string, values: Values = {}): [before: string, after: string] {
+  const [before = "", after = ""] = fill(text(key), values).split(`{${value}}`);
   return [before, after];
 }
 
@@ -70,6 +70,7 @@ const WHYS = patterns("why.");
 const CHECKS = patterns("check.");
 const READS = patterns("read.");
 const PLACES = patterns("place.");
+const TOLD = patterns("told.");
 const CADENCES = patterns("cadence.");
 
 /** A limit, value row or account type: "Weekly limit", "Fable weekly", "Team". */
@@ -99,6 +100,9 @@ export function readText(note: string): string {
         .join(", ")
     : step;
 }
+
+/** What Rust answers Settings and the update card: how an update installs, why a save or a test failed. */
+export const toldText = (written: string): string => recognize(TOLD, written, toldText);
 
 /** Where a sign-in was looked for: "OpenCode desktop app". */
 export const placeText = (place: string): string => recognize(PLACES, place);
