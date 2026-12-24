@@ -1,4 +1,5 @@
 import { createMemo, Show } from "solid-js";
+import { tAround } from "../lib/i18n";
 import { openAnalyticsOn } from "../lib/layout";
 import type { UsageSnapshot } from "../lib/types";
 import { orderByUseFirst, type UseFirst, useFirstNext, useFirstPlan, useFirstTitle } from "../lib/useFirst";
@@ -64,7 +65,9 @@ export default function UseFirstHint(props: {
           <ModelMark source={item().source} />
           <span class="use-first__text">
             <span class="use-first__lead">
-              Use <strong>{NAMES[item().source]}</strong> now
+              {tAround("useFirst.lead", "tool")[0]}
+              <strong>{NAMES[item().source]}</strong>
+              {tAround("useFirst.lead", "tool")[1]}
             </span>
             <Show when={props.hint.next}>{(next) => <span class="use-first__next">{next()}</span>}</Show>
           </span>

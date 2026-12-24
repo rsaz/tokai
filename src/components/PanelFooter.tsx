@@ -1,7 +1,8 @@
 import { createSignal, For, type JSX, onCleanup, Show } from "solid-js";
 import { createCopy } from "../lib/fixPrompts";
+import { t } from "../lib/i18n";
 import { LANGUAGES, language, setLanguage } from "../lib/language";
-import { SHARE_ITEMS } from "../lib/share";
+import { shareItems } from "../lib/share";
 import "../styles/share.css";
 import { ExternalIcon, ShareIcon } from "./icons";
 
@@ -11,10 +12,10 @@ export default function PanelFooter(props: { onOpenAnalytics: () => void }) {
   return (
     <footer class="panel__footer">
       <button class="panel__analytics" type="button" onClick={props.onOpenAnalytics}>
-        <span>Open Analytics...</span>
+        <span>{t("panel.openAnalytics")}</span>
         <ExternalIcon />
       </button>
-      <FooterMenu label="Language" face={LANGUAGES.find((l) => l.id === language())?.short}>
+      <FooterMenu label={t("language.title")} face={LANGUAGES.find((l) => l.id === language())?.short}>
         {(close) => (
           <For each={LANGUAGES}>
             {(l) => (
@@ -35,12 +36,12 @@ export default function PanelFooter(props: { onOpenAnalytics: () => void }) {
         )}
       </FooterMenu>
       {/* The same three copies as Analytics' Share Tokai. */}
-      <FooterMenu label="Share Tokai" face={<ShareIcon />}>
+      <FooterMenu label={t("share.title")} face={<ShareIcon />}>
         {() => (
-          <For each={SHARE_ITEMS}>
+          <For each={shareItems()}>
             {(item) => (
               <button type="button" role="menuitem" title={item.hint} onClick={() => void copy(item.key, item.text)}>
-                {copied(item.key) ? "Copied" : item.label}
+                {copied(item.key) ? t("share.copied") : item.label}
               </button>
             )}
           </For>

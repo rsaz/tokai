@@ -5,6 +5,7 @@ import QuickPanel from "./components/QuickPanel";
 import AnalyticsView from "./features/analytics/AnalyticsView";
 import { PanelOrTakeover, TakeoverDialog } from "./features/updates/Takeover";
 import { createReadableFloor } from "./lib/backdrop";
+import { t } from "./lib/i18n";
 import { readStartView, resolveStartView } from "./lib/layout";
 import { createOmarchyFollow } from "./lib/omarchyTheme";
 import { createLiveSnapshot, createRefreshSchedule } from "./lib/resetTimers";
@@ -125,8 +126,8 @@ export default function App() {
       if (!refreshCancelled && !haveLiveSnapshot) {
         if (savedAt() !== null) setRefreshFailed(true);
         else if (snapshot().providers.length)
-          setSnapshot(expirePending(snapshot(), `No answer in time. ${String(err)}`));
-        else setSnapshot(emptySnapshot(`Could not load usage. ${String(err)}`));
+          setSnapshot(expirePending(snapshot(), t("panel.noAnswer", { error: String(err) })));
+        else setSnapshot(emptySnapshot(t("panel.loadFailed", { error: String(err) })));
       }
     } finally {
       refreshInFlight = false;

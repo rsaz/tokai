@@ -1,4 +1,5 @@
 import { projectAverage, spanText, weeklyOf } from "./burn.ts";
+import { labelText, t } from "./i18n.ts";
 import type { ProviderUsage, SourceId, UsageLimit } from "./types.ts";
 
 /**
@@ -214,31 +215,35 @@ export function useFirstPlan(providers: ProviderUsage[], now: number): UseFirstP
  */
 export function useFirstNext(plan: UseFirstPlan, now: number): string | null {
   const next = plan.next;
-  if (next?.kind === "tool") return `Next: ${next.item.name}`;
+  if (next?.kind === "tool") return t("useFirst.next", { tool: next.item.name });
   if (next?.kind === "back") {
-    const when = next.item.backAt ? `back in ${spanText(next.item.backAt - now)}` : "back after its reset";
-    return `Next: ${next.item.name}, ${when}`;
+    const { name: tool, backAt } = next.item;
+    if (!backAt) return t("useFirst.nextBackAfter", { tool });
+    return t("useFirst.nextBackIn", { tool, time: spanText(backAt - now) });
   }
   return null;
 }
 
 /** "Grok Bot weekly is full, resets in 3h 0m." or "Gemini weekly is at 92%." */
 function caveatText(c: Caveat, now: number): string {
-  if (c.usedPercent < 100) return `${c.label} is at ${Math.round(c.usedPercent)}%.`;
-  return c.resetsAt ? `${c.label} is full, resets in ${spanText(c.resetsAt - now)}.` : `${c.label} is full.`;
+  const limit = labelText(c.label);
+  if (c.usedPercent < 100) return t("useFirst.caveatAt", { limit, percent: Math.round(c.usedPercent) });
+  if (!c.resetsAt) return t("useFirst.caveatFull", { limit });
+  return t("useFirst.caveatFullResets", { limit, time: spanText(c.resetsAt - now) });
 }
 
 /** The hint's tooltip: the limit's own figures, a nearly full side pool, then the estimate, labeled as one. */
 export function useFirstTitle(item: UseFirst, now: number): string {
-  const caveat = item.caveat ? ` ${caveatText(item.caveat, now)}` : "";
   const pace =
-    item.leftAtReset > 0
-      ? `At its average pace so far (estimated), about ${item.leftAtReset}% would go unused at reset.`
-      : "At its average pace so far (estimated), it runs out before it resets.";
-  return (
-    `${item.name} · ${item.label}: ${item.usedPercent}% used, resets in ${spanText(item.resetsAt - now)}.${caveat} ` +
-    `${pace} Open Analytics → Limits for every limit.`
-  );
+    item.leftAtReset > 0 ? t("useFirst.paceUnused", { percent: item.leftAtReset }) : t("useFirst.paceRunsOut");
+  const used = t("useFirst.used", {
+    tool: item.name,
+    limit: labelText(item.label),
+    percent: item.usedPercent,
+    time: spanText(item.resetsAt - now),
+  });
+  const caveat = item.caveat ? [caveatText(item.caveat, now)] : [];
+  return [used, ...caveat, pace, t("useFirst.openLimits")].join(" ");
 }
 
 /** `sources` with the suggested tools first, in suggestion order; the rest keep theirs. */

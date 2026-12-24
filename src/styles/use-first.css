@@ -59,7 +59,7 @@
 
 /* The card of the tool to use now. */
 .usage-card__head[data-first="true"] .usage-card__name::after {
-  content: "Use now";
+  content: attr(data-mark);
   margin-left: 8px;
   padding: 1px 6px;
   border-radius: 999px;

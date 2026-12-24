@@ -24,8 +24,18 @@ const [chosen, setChosen] = createSignal<Language | null>(saved());
 
 export const language = (): Language => chosen() ?? "en";
 
+/** How dates are written: the chosen language's way, or the system's while Tokai is in English. */
+export const dateLocale = (): string | undefined => (language() === "en" ? undefined : language());
+
+/** The page says which language it is in, for screen readers and hyphenation. */
+const markPage = () => {
+  if (typeof document !== "undefined") document.documentElement.lang = language();
+};
+markPage();
+
 export function setLanguage(id: Language): void {
   setChosen(id);
+  markPage();
   try {
     localStorage.setItem(KEY, id);
   } catch {
