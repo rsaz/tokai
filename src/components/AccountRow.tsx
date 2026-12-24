@@ -1,4 +1,5 @@
 import { Show } from "solid-js";
+import { labelText, t } from "../lib/i18n";
 import type { ProviderUsage, SourceId } from "../lib/types";
 import { staleLabel } from "../lib/usageRows";
 import DashboardLink from "./DashboardLink";
@@ -13,7 +14,7 @@ export default function AccountRow(props: {
     <div class="panel__account-row">
       <div class="panel__identity">
         <Show when={props.identity.type && props.identity.option}>
-          <span class="panel__identity-type">{props.identity.type}</span>
+          <span class="panel__identity-type">{labelText(props.identity.type ?? "")}</span>
         </Show>
         <Show when={props.identity.option}>
           <span class={`panel__badge panel__badge--${props.source === "claude" ? "plan" : props.source}`}>
@@ -22,7 +23,7 @@ export default function AccountRow(props: {
         </Show>
         <Show when={props.identity.type && !props.identity.option}>
           <span class={`panel__badge panel__badge--${props.identity.type === "API" ? "api" : "type"}`}>
-            {props.identity.type}
+            {labelText(props.identity.type ?? "")}
           </span>
         </Show>
         <Show when={props.identity.hasApi}>
@@ -31,7 +32,7 @@ export default function AccountRow(props: {
       </div>
       <Show when={staleLabel(props.provider?.fetchedAt, Date.now(), props.provider?.status === "error")}>
         {(label) => (
-          <span class="usage-stale" title="Live data could not be read; these are the last figures">
+          <span class="usage-stale" title={t("panel.lastFigures")}>
             {label()}
           </span>
         )}

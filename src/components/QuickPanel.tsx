@@ -1,9 +1,10 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { labelText, t } from "../lib/i18n";
 import { createPanelFit } from "../lib/panelFit";
 import { panelTabSignal } from "../lib/panelTab";
 import { resetTitle } from "../lib/resetClock";
 import type { SourceId, UsageSnapshot } from "../lib/types";
-import { API_SEPARATE, noFiguresNote, resetCaption, unavailableNote, valueRows } from "../lib/usageRows";
+import { apiSeparate, noFiguresNote, resetCaption, unavailableNote, valueRows } from "../lib/usageRows";
 import { usageTone } from "../lib/usageTone";
 import { dragFromBar, setPanelPinned } from "../lib/windowMode";
 import AccountRow from "./AccountRow";
@@ -40,33 +41,6 @@ type QuickPanelProps = {
 const CURSOR_PLAN_LABELS = new Set(["Cursor models", "Other models", "Included", "Requests"]);
 
 type ProviderTab = "codex" | "cursor" | "opencode" | "agy";
-
-const PROVIDER_COPY: Record<ProviderTab, { name: string; signIn: string; empty: string; api: string }> = {
-  codex: {
-    name: "Codex",
-    signIn: "Codex usage is not available. Run codex login on this machine.",
-    empty: "Codex is signed in, but no rate limits were reported yet.",
-    api: API_SEPARATE,
-  },
-  cursor: {
-    name: "Cursor",
-    signIn: "Cursor usage is not available. Sign in to Cursor on this machine.",
-    empty: "Cursor is signed in, but this billing period has no usage figures yet.",
-    api: API_SEPARATE,
-  },
-  opencode: {
-    name: "OpenCode",
-    signIn: "OpenCode usage is not available. Run opencode auth login and choose OpenCode Go.",
-    empty: "OpenCode Go is signed in, but no usage meters were reported yet.",
-    api: API_SEPARATE,
-  },
-  agy: {
-    name: "Antigravity",
-    signIn: "Antigravity usage is not available. Run agy and sign in with Google.",
-    empty: "Antigravity is signed in, but agy reported no weekly limits yet.",
-    api: API_SEPARATE,
-  },
-};
 
 type ProviderSource = Exclude<SourceId, "all">;
 
@@ -209,7 +183,7 @@ export default function QuickPanel(props: QuickPanelProps) {
           id: `${selected}-api`,
           label: "API",
           usedPercent: null,
-          detail: PROVIDER_COPY[selected].api,
+          detail: apiSeparate(),
           source: selected,
         });
       }
@@ -299,7 +273,7 @@ export default function QuickPanel(props: QuickPanelProps) {
         })(),
       };
     }
-    const copy = PROVIDER_COPY[selected];
+    const name = PROVIDER_NAMES[selected];
     const provider = tabProvider();
     const limits = provider?.limits ?? [];
     const heroLabel = provider?.heroLabel ?? cursorHeroLabel(limits);
@@ -307,17 +281,17 @@ export default function QuickPanel(props: QuickPanelProps) {
     if (!hero) {
       const reason = provider?.note?.trim();
       return {
-        label: copy.name,
+        label: name,
         used: 0,
         resets: "n/a",
         resetTitle: undefined,
         detail: null as string | null,
         missing: true,
         missingNote: !provider
-          ? noFiguresNote(props.snapshot, selected, copy.name, copy.signIn)
+          ? noFiguresNote(props.snapshot, selected, name, t(`panel.signIn.${selected}`))
           : provider.status && provider.status !== "connected"
-            ? unavailableNote(copy.name, provider.status, reason, provider.offline)
-            : reason || copy.empty,
+            ? unavailableNote(name, provider.status, reason, provider.offline)
+            : reason || t(`panel.empty.${selected}`),
       };
     }
     return {
@@ -332,13 +306,13 @@ export default function QuickPanel(props: QuickPanelProps) {
   });
 
   const heroTitle = createMemo(() => {
-    const [title, qualifier] = shown().label.split(" · ");
+    const [title, qualifier] = labelText(shown().label).split(" · ");
     return { title, qualifier: qualifier ?? null };
   });
 
   const primary = () => shown().used;
   const primaryLeft = () => Math.max(0, 100 - Math.min(100, primary()));
-  const primarySub = () => shown().detail ?? `${primaryLeft()}% remaining`;
+  const primarySub = () => shown().detail ?? t("panel.remaining", { percent: primaryLeft() });
   const radius = 29;
   const circumference = 2 * Math.PI * radius;
   const offset = () => circumference * (1 - Math.min(100, primary()) / 100);
@@ -430,11 +404,11 @@ export default function QuickPanel(props: QuickPanelProps) {
           <AppName class="panel__brand-name" />
         </div>
         <div class="panel__actions" data-no-drag>
-          <label class="panel__interval" title="How often usage refreshes">
-            <span class="sr-only">Refresh every</span>
+          <label class="panel__interval" title={t("panel.refreshHint")}>
+            <span class="sr-only">{t("panel.refreshEvery")}</span>
             <select
               class="panel__interval-select"
-              aria-label="Refresh every"
+              aria-label={t("panel.refreshEvery")}
               value={String(props.refreshMs)}
               onChange={(event) => props.onRefreshInterval(Number(event.currentTarget.value))}
             >
@@ -444,8 +418,8 @@ export default function QuickPanel(props: QuickPanelProps) {
           <button
             class={`panel__icon-btn panel__icon-btn--solid${props.refreshing ? " is-refreshing" : ""}`}
             type="button"
-            aria-label="Refresh usage"
-            title="Refresh usage now"
+            aria-label={t("panel.refresh")}
+            title={t("panel.refreshNow")}
             disabled={props.refreshing}
             onClick={() => props.onRefresh()}
           >
@@ -454,9 +428,9 @@ export default function QuickPanel(props: QuickPanelProps) {
           <button
             class={`panel__icon-btn panel__icon-btn--solid${pinned() ? " is-active" : ""}`}
             type="button"
-            aria-label={pinned() ? "Unpin panel" : "Pin panel"}
+            aria-label={t(pinned() ? "panel.unpin" : "panel.pin")}
             aria-pressed={pinned()}
-            title={pinned() ? "Pinned: stays on top" : "Unpinned: hides when you leave"}
+            title={t(pinned() ? "panel.pinned" : "panel.unpinned")}
             onClick={() => void togglePinned()}
           >
             <PinIcon />
@@ -464,8 +438,8 @@ export default function QuickPanel(props: QuickPanelProps) {
           <button
             class="panel__icon-btn panel__icon-btn--solid"
             type="button"
-            aria-label={props.trayMode ? "Hide to tray" : "Quit Tokai"}
-            title={props.trayMode ? "Hide to tray (quit from the tray menu)" : "Quit Tokai"}
+            aria-label={t(props.trayMode ? "panel.hide" : "panel.quit")}
+            title={t(props.trayMode ? "panel.hideHint" : "panel.quit")}
             onClick={props.onClose}
           >
             <CloseIcon />
@@ -473,7 +447,7 @@ export default function QuickPanel(props: QuickPanelProps) {
         </div>
       </header>
 
-      <div class={`panel__tabs${compactTabs() ? " is-compact" : ""}`} role="tablist" aria-label="Sources">
+      <div class={`panel__tabs${compactTabs() ? " is-compact" : ""}`} role="tablist" aria-label={t("panel.sources")}>
         <For each={visibleTabs()}>
           {(tab) => (
             <button
@@ -490,7 +464,7 @@ export default function QuickPanel(props: QuickPanelProps) {
                   <ToolIcon source={tab.id} />
                 </span>
               </Show>
-              <span class="panel__tab-label">{tab.label}</span>
+              <span class="panel__tab-label">{tab.id === "all" ? t("panel.all") : tab.label}</span>
             </button>
           )}
         </For>
@@ -543,7 +517,7 @@ export default function QuickPanel(props: QuickPanelProps) {
               </div>
               <Show when={shown().resets !== "n/a" && shown().resets !== "unknown"}>
                 <div class="panel__hero-reset" data-tip={shown().resetTitle}>
-                  Reset in {shown().resets}
+                  {t("reset.heroIn", { time: shown().resets })}
                 </div>
               </Show>
             </div>

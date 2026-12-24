@@ -1,3 +1,4 @@
+import { t } from "../lib/i18n";
 import { osName, reportUrl } from "../lib/reportIssue";
 import type { UsageSnapshot } from "../lib/types";
 import { openPage } from "../lib/updates";
@@ -31,7 +32,7 @@ export default function ReportLink(props: { snapshot: UsageSnapshot; tool: Repor
   };
   return (
     <button type="button" class="report-link" onClick={open}>
-      Report this problem
+      {t("report.link")}
     </button>
   );
 }

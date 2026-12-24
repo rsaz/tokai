@@ -1,0 +1,70 @@
+// The text files (src/locales, issue 169): every text is used, every {value} is filled in, and
+// each other language only holds keys English has, with the same {values}.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const read = (path) => readFileSync(join(root, path), "utf8");
+const files = readdirSync(join(root, "src/locales"));
+const texts = Object.fromEntries(files.map((name) => [name, JSON.parse(read(`src/locales/${name}`))]));
+const en = texts["en.json"];
+const valuesOf = (text) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
+const code = readdirSync(join(root, "src"), { recursive: true })
+  .filter((path) => /\.tsx?$/.test(path) && !path.endsWith(".check.ts"))
+  .map((path) => ({ path, text: read(`src/${path}`) }));
+const all = code.map((file) => file.text).join("\n");
+
+test("English is sorted by key, with no empty text", () => {
+  assert.deepEqual(Object.keys(en), Object.keys(en).sort());
+  for (const [key, text] of Object.entries(en)) assert.ok(text.trim(), `${key} is empty`);
+});
+
+test("every English text is used", () => {
+  // `t(`panel.empty.${source}`)`: the part before the ${} names the group.
+  const groups = [...all.matchAll(/`([\w.]+\.)\$\{[^`]*`/g)].map((m) => m[1]);
+  const unused = Object.keys(en).filter(
+    (key) => !key.startsWith("label.") && !all.includes(`"${key}"`) && !groups.some((g) => key.startsWith(g)),
+  );
+  assert.deepEqual(unused, []);
+});
+
+test("two labels never share an English text, which finds their key", () => {
+  const labels = Object.entries(en).flatMap(([key, text]) => (key.startsWith("label.") ? [text] : []));
+  assert.equal(new Set(labels).size, labels.length);
+});
+
+/** What stands between the parentheses that open at `from`. */
+function argumentsAt(text, from) {
+  let depth = 0;
+  for (let i = from; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    if (text[i] === ")" && --depth === 0) return text.slice(from + 1, i);
+  }
+  return "";
+}
+
+test("every {value} is passed where its text is used", () => {
+  for (const { path, text } of code) {
+    for (const call of text.matchAll(/\bt\(/g)) {
+      const args = argumentsAt(text, call.index + 1);
+      const outer = args.replace(/\bt\([^()]*\)/g, "");
+      for (const [, key] of outer.matchAll(/"([\w.]+)"/g)) {
+        for (const value of valuesOf(en[key] ?? "")) {
+          assert.match(args, new RegExp(`\\b${value}\\b`), `${path}: ${key} needs {${value}}`);
+        }
+      }
+    }
+  }
+});
+
+test("other languages hold only English's keys, with the same {values}", () => {
+  for (const [name, table] of Object.entries(texts)) {
+    for (const [key, text] of Object.entries(table)) {
+      assert.ok(key in en, `${name}: ${key} is not in en.json`);
+      assert.deepEqual(valuesOf(text), valuesOf(en[key]), `${name}: ${key} has other {values}`);
+    }
+  }
+});

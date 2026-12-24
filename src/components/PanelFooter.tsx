@@ -1,6 +1,7 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import { createCopy } from "../lib/fixPrompts";
-import { SHARE_ITEMS } from "../lib/share";
+import { t } from "../lib/i18n";
+import { shareItems } from "../lib/share";
 import "../styles/share.css";
 import { ExternalIcon, ShareIcon } from "./icons";
 
@@ -33,15 +34,15 @@ export default function PanelFooter(props: { onOpenAnalytics: () => void }) {
   return (
     <footer class="panel__footer" ref={row}>
       <button class="panel__analytics" type="button" onClick={props.onOpenAnalytics}>
-        <span>Open Analytics...</span>
+        <span>{t("panel.openAnalytics")}</span>
         <ExternalIcon />
       </button>
       <button
         ref={toggle}
         class="panel__share"
         type="button"
-        aria-label="Share Tokai"
-        title="Share Tokai"
+        aria-label={t("share.title")}
+        title={t("share.title")}
         aria-haspopup="menu"
         aria-expanded={open()}
         onClick={() => setOpen(!open())}
@@ -49,8 +50,8 @@ export default function PanelFooter(props: { onOpenAnalytics: () => void }) {
         <ShareIcon />
       </button>
       <Show when={open()}>
-        <div class="panel__share-menu" role="menu" aria-label="Share Tokai">
-          <For each={SHARE_ITEMS}>
+        <div class="panel__share-menu" role="menu" aria-label={t("share.title")}>
+          <For each={shareItems()}>
             {(item, i) => (
               <button
                 ref={(el) => i() === 0 && queueMicrotask(() => el.focus())}
@@ -59,7 +60,7 @@ export default function PanelFooter(props: { onOpenAnalytics: () => void }) {
                 title={item.hint}
                 onClick={() => void copy(item.key, item.text)}
               >
-                {copied(item.key) ? "Copied" : item.label}
+                {copied(item.key) ? t("share.copied") : item.label}
               </button>
             )}
           </For>

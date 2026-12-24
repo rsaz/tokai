@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { expiryTitle } from "./resetClock.ts";
 import type { ProviderUsage, UsageSnapshot } from "./types";
 
@@ -19,10 +20,17 @@ export function valueRows(
 }
 
 /** What the API row says for providers whose API spend Tokai cannot read yet. */
-export const API_SEPARATE = "Separate from the plan";
+export const apiSeparate = () => t("api.separate");
 
 /** Figures older than this get an age label so stale data never passes as live. */
 const STALE_AFTER_SECS = 10 * 60;
+
+/** "12m", "3h", "2d": an age in its largest whole unit. */
+export function ageText(secs: number): string {
+  if (secs < 3600) return `${Math.floor(secs / 60)}m`;
+  if (secs < 86_400) return `${Math.floor(secs / 3600)}h`;
+  return `${Math.floor(secs / 86_400)}d`;
+}
 
 /**
  * "as of 12h ago" for old figures; null while they are fresh or undated. Figures
@@ -31,10 +39,8 @@ const STALE_AFTER_SECS = 10 * 60;
 export function staleLabel(fetchedAt: number | null | undefined, nowMs = Date.now(), failed = false): string | null {
   if (!fetchedAt) return null;
   const age = Math.floor(nowMs / 1000) - fetchedAt;
-  if (age < STALE_AFTER_SECS) return failed ? "not refreshed" : null;
-  if (age < 3600) return `as of ${Math.floor(age / 60)}m ago`;
-  if (age < 86_400) return `as of ${Math.floor(age / 3600)}h ago`;
-  return `as of ${Math.floor(age / 86_400)}d ago`;
+  if (age < STALE_AFTER_SECS) return failed ? t("stale.notRefreshed") : null;
+  return t("stale.asOf", { time: ageText(age) });
 }
 
 /** The sentence a tab or card shows when a provider has no figures, or why its last read failed. */
@@ -45,10 +51,10 @@ export function unavailableNote(
   offline = false,
 ): string {
   const why = reason?.trim() ?? "";
-  if (status === "not_set_up") return `${name} is not connected. ${why}`.trim();
-  if (status === "error" && offline) return `${why || `No connection to ${name}.`} Tokai reads again when it is back.`;
-  if (status === "error") return `Couldn't read ${name} usage. ${why}`.trim();
-  return why || `${name} reported no usage figures yet.`;
+  if (status === "not_set_up") return t("note.notConnected", { tool: name, reason: why }).trim();
+  if (status === "error" && offline) return t("note.readsAgain", { reason: why || t("note.offline", { tool: name }) });
+  if (status === "error") return t("note.error", { tool: name, reason: why }).trim();
+  return why || t("note.noFigures", { tool: name });
 }
 
 /** Sources' status for one tool. A tool the refresh is still checking says so. */
@@ -133,13 +139,14 @@ export function isSnapshot(value: unknown): value is UsageSnapshot {
 /** A reset caption, or null when the provider gave no usable time. */
 export function resetCaption(resetsIn: string | null | undefined): string | null {
   if (!resetsIn || resetsIn === "n/a" || resetsIn === "unknown") return null;
-  if (resetsIn === "weekly" || resetsIn === "monthly") return `Resets ${resetsIn}`;
-  return `Resets in ${resetsIn}`;
+  if (resetsIn === "weekly") return t("reset.weekly");
+  if (resetsIn === "monthly") return t("reset.monthly");
+  return t("reset.in", { time: resetsIn });
 }
 
 /** Why a tool's tab has no figures yet: still checked (a pinned tab opens early), still loading, or not signed in. */
 export function noFiguresNote(snapshot: UsageSnapshot, source: string, name: string, signIn: string): string {
-  if (snapshot.pending?.includes(source)) return `Checking ${name}…`;
+  if (snapshot.pending?.includes(source)) return t("note.checking", { tool: name });
   // Nothing collected: still loading, or the whole refresh failed.
   return snapshot.providers.length === 0 ? snapshot.account.planModeNote : signIn;
 }

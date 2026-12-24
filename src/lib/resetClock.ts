@@ -3,6 +3,7 @@
  * wherever a countdown shows (issue 155). Pure, so `node src/lib/resetClock.check.ts` can check it.
  */
 
+import { t } from "./i18n.ts";
 import type { ResetGrant, UsageLimit } from "./types.ts";
 
 const DAY = 86_400;
@@ -30,13 +31,19 @@ export function resetClock(resetsAt: number, now: number): string {
 }
 
 /**
- * The "back …" hint for a blocked limit: "back at 18:25", "back Fri 18:25", "back Dec 30".
- * Null when the reset is unknown or already past: never an invented time.
+ * When a blocked limit is back: "at 18:25", "Fri 18:25", "Dec 30". Null when the reset is
+ * unknown or already past: never an invented time.
  */
-export function backAtClock(backAt: number | null, now: number): string | null {
+export function backWhen(backAt: number | null, now: number): string | null {
   if (backAt === null || backAt <= now) return null;
-  const clock = resetClock(backAt, now);
-  return sameDay(toMinute(backAt), now) ? `back at ${clock}` : `back ${clock}`;
+  const time = resetClock(backAt, now);
+  return sameDay(toMinute(backAt), now) ? t("reset.at", { time }) : time;
+}
+
+/** The same as a hint: "back at 18:25", "back Fri 18:25", "back Dec 30". */
+export function backAtClock(backAt: number | null, now: number): string | null {
+  const when = backWhen(backAt, now);
+  return when && t("reset.back", { when });
 }
 
 /** `resetClock` with the time of day on far dates too: "18:25", "Fri 18:25", "Dec 30, 18:25". */
@@ -54,7 +61,7 @@ export function limitResetTime(limit: Pick<UsageLimit, "resetsAt">, now: number)
 /** On hover over a limit: "Resets in 2d 4h · Fri 18:25". Nothing when the time is not known. */
 export function resetTitle(limit: UsageLimit | undefined, now = Date.now() / 1000): string | undefined {
   const time = limit && limitResetTime(limit, now);
-  return time ? `Resets in ${limit.resetsIn} · ${time}` : undefined;
+  return time ? `${t("reset.in", { time: limit.resetsIn })} · ${time}` : undefined;
 }
 
 /** On hover over limit resets: when the soonest one still ahead expires, "Expires Dec 30, 18:25". */
@@ -63,5 +70,5 @@ export function expiryTitle(
   now = Date.now() / 1000,
 ): string | undefined {
   const ahead = (resets ?? []).map((r) => r.expiresAt).filter((at) => at > now);
-  return ahead.length ? `Expires ${resetTime(Math.min(...ahead), now)}` : undefined;
+  return ahead.length ? t("reset.expires", { time: resetTime(Math.min(...ahead), now) }) : undefined;
 }
