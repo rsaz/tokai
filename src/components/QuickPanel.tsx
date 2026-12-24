@@ -9,6 +9,7 @@ import { dragFromBar, setPanelPinned } from "../lib/windowMode";
 import AccountRow from "./AccountRow";
 import AppName from "./AppName";
 import { ChartIcon, CloseIcon, PinIcon, RefreshIcon, ToolIcon } from "./icons";
+import { LanguageOffer } from "./LanguagePicker";
 import MeterRows, { type MeterRow } from "./MeterRows";
 import PanelFooter from "./PanelFooter";
 import UsageCards from "./UsageCards";
@@ -472,6 +473,8 @@ export default function QuickPanel(props: QuickPanelProps) {
           </button>
         </div>
       </header>
+
+      <LanguageOffer />
 
       <div class={`panel__tabs${compactTabs() ? " is-compact" : ""}`} role="tablist" aria-label="Sources">
         <For each={visibleTabs()}>

@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { LanguageSelect } from "../../components/LanguagePicker";
 import { START_VIEWS, type StartView, startView, storeStartView } from "../../lib/layout";
 import { isBrowserPreview } from "../../lib/usage";
 import { Setting, SettingsSection, SwitchSetting } from "./Setting";
@@ -56,6 +57,14 @@ export default function EssentialsSection(props: {
         locked={locked()}
         onToggle={toggleTrayIcon}
       />
+      <Setting
+        label="Language"
+        labelFor="language"
+        find="language idioma português portugues español espanol translation english"
+        hint="Tool names, models and commands stay as they are."
+      >
+        <LanguageSelect id="language" />
+      </Setting>
       <Setting
         label="Read usage every"
         labelFor="refresh-every"
