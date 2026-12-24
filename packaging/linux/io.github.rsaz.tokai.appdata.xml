@@ -28,6 +28,7 @@
       <li>Know where your tokens go: tokens by day, model and tool, read from each tool's own records.</li>
       <li>Watch the burn live: your rate against the sustainable pace, and which sessions and subagents are using it.</li>
       <li>Find what wastes tokens: Checkup compares your Claude Code and Codex settings with sensible targets.</li>
+      <li>Use it in your language: English, Portuguese (Brazil) or Spanish.</li>
     </ul>
     <p>
       Tokai finds the tools you have signed in and shows only those. It is read-only and local:

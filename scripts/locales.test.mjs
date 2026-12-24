@@ -113,3 +113,20 @@ test("other languages hold only English's keys, with the same {values}", () => {
     }
   }
 });
+
+test("the site's demo tours know their words in every language", () => {
+  const words = read("site/demo.js").match(/const WORDS = \{([\s\S]*?)\n\};/)[1];
+  const lines = [...words.matchAll(/^\s*"([^"]+)": \[(.*)\],$/gm)];
+  assert.ok(lines.length >= 5);
+  for (const [, english, others] of lines) {
+    const keys = Object.keys(en).filter((key) => en[key] === english);
+    assert.ok(keys.length, `demo.js: "${english}" is no longer a text in en.json`);
+    const known = [...others.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    for (const name of ["pt-BR.json", "es.json"]) {
+      assert.ok(
+        keys.some((key) => known.includes(texts[name][key])),
+        `demo.js: "${english}" in ${name}`,
+      );
+    }
+  }
+});
