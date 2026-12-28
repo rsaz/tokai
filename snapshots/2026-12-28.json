@@ -1,0 +1,590 @@
+{
+  "date": "2026-12-28",
+  "takenAt": "2026-12-28T16:45:34.321Z",
+  "repo": {
+    "stars": 23,
+    "forks": 4,
+    "watchers": 2
+  },
+  "releases": [
+    {
+      "tag": "v1.17.0",
+      "publishedAt": "2026-12-24T15:22:36Z",
+      "counts": {
+        "updateChecks": 114,
+        "linuxRpm": 3,
+        "linuxAppImage": 5,
+        "linuxDeb": 4,
+        "macDmg": 4,
+        "windowsExe": 7,
+        "windowsMsi": 2,
+        "macUpdate": 3
+      }
+    },
+    {
+      "tag": "v1.16.0",
+      "publishedAt": "2026-12-21T09:11:40Z",
+      "counts": {
+        "updateChecks": 134,
+        "linuxRpm": 3,
+        "linuxAppImage": 9,
+        "linuxDeb": 3,
+        "macDmg": 6,
+        "windowsExe": 14,
+        "windowsMsi": 3,
+        "macUpdate": 3
+      }
+    },
+    {
+      "tag": "v1.15.0",
+      "publishedAt": "2026-12-20T06:40:37Z",
+      "counts": {
+        "updateChecks": 48,
+        "linuxRpm": 3,
+        "linuxAppImage": 7,
+        "linuxDeb": 3,
+        "macDmg": 4,
+        "windowsExe": 9,
+        "windowsMsi": 3,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.14.0",
+      "publishedAt": "2026-12-16T18:33:01Z",
+      "counts": {
+        "updateChecks": 103,
+        "linuxRpm": 8,
+        "linuxAppImage": 13,
+        "linuxDeb": 8,
+        "macDmg": 7,
+        "windowsExe": 9,
+        "windowsMsi": 6,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.13.2",
+      "publishedAt": "2026-12-16T10:51:06Z",
+      "counts": {
+        "updateChecks": 22,
+        "linuxRpm": 1,
+        "linuxAppImage": 4,
+        "linuxDeb": 1,
+        "macDmg": 6,
+        "windowsExe": 4,
+        "windowsMsi": 3,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.13.1",
+      "publishedAt": "2026-12-16T09:52:08Z",
+      "counts": {
+        "updateChecks": 4,
+        "linuxRpm": 1,
+        "linuxAppImage": 4,
+        "linuxDeb": 1,
+        "macDmg": 3,
+        "windowsExe": 3,
+        "windowsMsi": 1,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.13.0",
+      "publishedAt": "2026-12-15T22:00:21Z",
+      "counts": {
+        "updateChecks": 27,
+        "linuxRpm": 3,
+        "linuxAppImage": 6,
+        "linuxDeb": 3,
+        "macDmg": 5,
+        "windowsExe": 5,
+        "windowsMsi": 3,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.12.2",
+      "publishedAt": "2026-12-14T22:44:44Z",
+      "counts": {
+        "updateChecks": 63,
+        "linuxRpm": 6,
+        "linuxAppImage": 6,
+        "linuxDeb": 5,
+        "macDmg": 13,
+        "windowsExe": 10,
+        "windowsMsi": 7,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.12.1",
+      "publishedAt": "2026-12-14T12:07:45Z",
+      "counts": {
+        "updateChecks": 26,
+        "linuxRpm": 2,
+        "linuxAppImage": 7,
+        "linuxDeb": 4,
+        "macDmg": 7,
+        "windowsExe": 12,
+        "windowsMsi": 4,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.12.0",
+      "publishedAt": "2026-12-14T11:02:20Z",
+      "counts": {
+        "updateChecks": 11,
+        "linuxRpm": 1,
+        "linuxAppImage": 3,
+        "linuxDeb": 1,
+        "macDmg": 5,
+        "windowsExe": 3,
+        "windowsMsi": 2,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.11.0",
+      "publishedAt": "2026-12-13T00:05:35Z",
+      "counts": {
+        "updateChecks": 35,
+        "linuxRpm": 3,
+        "linuxAppImage": 5,
+        "linuxDeb": 5,
+        "macDmg": 4,
+        "windowsExe": 7,
+        "windowsMsi": 3,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.10.0",
+      "publishedAt": "2026-12-12T07:58:45Z",
+      "counts": {
+        "updateChecks": 28,
+        "linuxRpm": 3,
+        "linuxAppImage": 6,
+        "linuxDeb": 3,
+        "macDmg": 4,
+        "windowsExe": 6,
+        "windowsMsi": 5,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.9.0",
+      "publishedAt": "2026-12-11T06:19:18Z",
+      "counts": {
+        "updateChecks": 41,
+        "linuxRpm": 4,
+        "linuxAppImage": 6,
+        "linuxDeb": 5,
+        "macDmg": 8,
+        "windowsExe": 9,
+        "windowsMsi": 5,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.8.0",
+      "publishedAt": "2026-12-11T04:12:52Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 3,
+        "linuxDeb": 1,
+        "macDmg": 3,
+        "windowsExe": 3,
+        "windowsMsi": 3,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.7.0",
+      "publishedAt": "2026-12-10T21:35:14Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 3,
+        "windowsExe": 3,
+        "windowsMsi": 1,
+        "macUpdate": 3
+      }
+    },
+    {
+      "tag": "v1.6.0",
+      "publishedAt": "2026-12-10T10:21:22Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 1,
+        "windowsMsi": 1,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.5.0",
+      "publishedAt": "2026-12-09T23:41:48Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 4,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 2,
+        "windowsMsi": 1,
+        "macUpdate": 3
+      }
+    },
+    {
+      "tag": "v1.4.0",
+      "publishedAt": "2026-12-09T22:02:40Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 2,
+        "macDmg": 1,
+        "windowsExe": 4,
+        "windowsMsi": 1,
+        "macUpdate": 3
+      }
+    },
+    {
+      "tag": "v1.3.1",
+      "publishedAt": "2026-12-09T09:03:09Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 5,
+        "windowsMsi": 1,
+        "macUpdate": 2
+      }
+    },
+    {
+      "tag": "v1.3.0",
+      "publishedAt": "2026-12-09T04:11:42Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 3,
+        "windowsMsi": 1,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.2.1",
+      "publishedAt": "2026-12-08T19:50:54Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 2,
+        "windowsMsi": 1,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.2.0",
+      "publishedAt": "2026-12-08T19:29:55Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 1,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 4,
+        "windowsMsi": 1,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.1.1",
+      "publishedAt": "2026-12-08T05:18:34Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 9,
+        "windowsMsi": 1,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.1.0",
+      "publishedAt": "2026-12-08T04:49:49Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 2,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 2,
+        "windowsMsi": 1,
+        "macUpdate": 1
+      }
+    },
+    {
+      "tag": "v1.0.0",
+      "publishedAt": "2026-12-08T03:10:18Z",
+      "counts": {
+        "linuxRpm": 1,
+        "linuxAppImage": 3,
+        "linuxDeb": 1,
+        "macDmg": 1,
+        "windowsExe": 2,
+        "windowsMsi": 2,
+        "macUpdate": 1
+      }
+    }
+  ],
+  "traffic": {
+    "views": [
+      {
+        "date": "2026-12-14",
+        "count": 67,
+        "uniques": 23
+      },
+      {
+        "date": "2026-12-15",
+        "count": 148,
+        "uniques": 32
+      },
+      {
+        "date": "2026-12-16",
+        "count": 114,
+        "uniques": 22
+      },
+      {
+        "date": "2026-12-17",
+        "count": 28,
+        "uniques": 13
+      },
+      {
+        "date": "2026-12-18",
+        "count": 9,
+        "uniques": 6
+      },
+      {
+        "date": "2026-12-19",
+        "count": 21,
+        "uniques": 12
+      },
+      {
+        "date": "2026-12-20",
+        "count": 40,
+        "uniques": 7
+      },
+      {
+        "date": "2026-12-21",
+        "count": 33,
+        "uniques": 6
+      },
+      {
+        "date": "2026-12-22",
+        "count": 12,
+        "uniques": 7
+      },
+      {
+        "date": "2026-12-23",
+        "count": 14,
+        "uniques": 5
+      },
+      {
+        "date": "2026-12-24",
+        "count": 51,
+        "uniques": 6
+      },
+      {
+        "date": "2026-12-25",
+        "count": 9,
+        "uniques": 4
+      },
+      {
+        "date": "2026-12-26",
+        "count": 1,
+        "uniques": 1
+      },
+      {
+        "date": "2026-12-27",
+        "count": 4,
+        "uniques": 4
+      }
+    ],
+    "clones": [
+      {
+        "date": "2026-12-14",
+        "count": 217,
+        "uniques": 40
+      },
+      {
+        "date": "2026-12-15",
+        "count": 355,
+        "uniques": 64
+      },
+      {
+        "date": "2026-12-16",
+        "count": 308,
+        "uniques": 68
+      },
+      {
+        "date": "2026-12-17",
+        "count": 28,
+        "uniques": 14
+      },
+      {
+        "date": "2026-12-18",
+        "count": 41,
+        "uniques": 26
+      },
+      {
+        "date": "2026-12-19",
+        "count": 12,
+        "uniques": 7
+      },
+      {
+        "date": "2026-12-20",
+        "count": 158,
+        "uniques": 34
+      },
+      {
+        "date": "2026-12-21",
+        "count": 129,
+        "uniques": 28
+      },
+      {
+        "date": "2026-12-22",
+        "count": 12,
+        "uniques": 10
+      },
+      {
+        "date": "2026-12-23",
+        "count": 9,
+        "uniques": 9
+      },
+      {
+        "date": "2026-12-24",
+        "count": 181,
+        "uniques": 38
+      },
+      {
+        "date": "2026-12-25",
+        "count": 34,
+        "uniques": 16
+      },
+      {
+        "date": "2026-12-26",
+        "count": 9,
+        "uniques": 8
+      },
+      {
+        "date": "2026-12-27",
+        "count": 12,
+        "uniques": 10
+      }
+    ],
+    "referrers": [
+      {
+        "site": "daily.dev",
+        "count": 68,
+        "uniques": 44
+      },
+      {
+        "site": "github.com",
+        "count": 15,
+        "uniques": 9
+      },
+      {
+        "site": "rsaz.github.io",
+        "count": 14,
+        "uniques": 10
+      },
+      {
+        "site": "Google",
+        "count": 7,
+        "uniques": 7
+      },
+      {
+        "site": "teams.public.onecdn.static.microsoft",
+        "count": 5,
+        "uniques": 3
+      },
+      {
+        "site": "linkedin.com",
+        "count": 4,
+        "uniques": 4
+      },
+      {
+        "site": "Bing",
+        "count": 4,
+        "uniques": 3
+      },
+      {
+        "site": "search.brave.com",
+        "count": 2,
+        "uniques": 1
+      }
+    ],
+    "paths": [
+      {
+        "path": "/rsaz/tokai",
+        "count": 287,
+        "uniques": 103
+      },
+      {
+        "path": "/rsaz/tokai/issues",
+        "count": 71,
+        "uniques": 5
+      },
+      {
+        "path": "/rsaz/tokai/pulls",
+        "count": 48,
+        "uniques": 6
+      },
+      {
+        "path": "/rsaz/tokai/actions",
+        "count": 13,
+        "uniques": 2
+      },
+      {
+        "path": "/rsaz/tokai/actions/workflows/stats.yml",
+        "count": 12,
+        "uniques": 1
+      },
+      {
+        "path": "/rsaz/tokai/blob/main/docs/screenshots/live.png",
+        "count": 8,
+        "uniques": 8
+      },
+      {
+        "path": "/rsaz/tokai/blob/main/docs/screenshots/panel.png",
+        "count": 7,
+        "uniques": 5
+      },
+      {
+        "path": "/rsaz/tokai/blob/main/docs/screenshots/analytics.png",
+        "count": 4,
+        "uniques": 3
+      },
+      {
+        "path": "/rsaz/tokai/discussions",
+        "count": 4,
+        "uniques": 2
+      },
+      {
+        "path": "/rsaz/tokai/pull/118",
+        "count": 4,
+        "uniques": 2
+      }
+    ]
+  },
+  "site": null
+}
