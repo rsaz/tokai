@@ -139,24 +139,20 @@ const tools = (rows: { tool: Tool }[]) => rows.map((row) => row.tool);
 }
 
 // A tool with no folder is never mentioned.
-{
-  same(
-    checkupInUse(read("codex"), snapshot("not_set_up"), history(), false).hidden,
-    [],
-    "a tool with no folder is never mentioned",
-  );
-}
+same(
+  checkupInUse(read("codex"), snapshot("not_set_up"), history(), false).hidden,
+  [],
+  "a tool with no folder is never mentioned",
+);
 
 // While loading, a tool that may be in use waits instead of being called not connected.
-{
-  for (const h of [null, history()]) {
-    const c = checkupInUse(BOTH, snapshot("not_set_up"), h, true);
-    same(
-      [tools(c.checks), c.hidden, c.waiting],
-      [["codex"], [], ["claude"]],
-      "while loading, a tool that may be in use waits instead of being called not connected",
-    );
-  }
+for (const h of [null, history()]) {
+  const c = checkupInUse(BOTH, snapshot("not_set_up"), h, true);
+  same(
+    [tools(c.checks), c.hidden, c.waiting],
+    [["codex"], [], ["claude"]],
+    "while loading, a tool that may be in use waits instead of being called not connected",
+  );
 }
 
 // A history that could not be read hides nothing.
